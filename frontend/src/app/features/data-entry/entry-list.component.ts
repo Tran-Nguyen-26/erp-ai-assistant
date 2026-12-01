@@ -8,11 +8,19 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { EntryApiService } from '../../core/api/entry-api.service';
 import { errorMessage } from '../../core/http-error';
 import { EntryDraftResponse } from '../../core/models/entry.model';
+import { VnMoneyPipe, StatusLabelPipe } from '../../shared/format.pipes';
 
 @Component({
   selector: 'app-entry-list',
   standalone: true,
-  imports: [DatePipe, FormsModule, MatButtonModule, MatProgressBarModule],
+  imports: [
+    VnMoneyPipe,
+    StatusLabelPipe,
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatProgressBarModule,
+  ],
   template: `
     <div class="page">
       <h1>Nhập liệu từ hóa đơn điện tử</h1>
@@ -55,7 +63,7 @@ import { EntryDraftResponse } from '../../core/models/entry.model';
           <tr>
             <th>Hóa đơn</th>
             <th>Người bán</th>
-            <th>Tổng thanh toán</th>
+            <th class="num">Tổng thanh toán</th>
             <th>Cảnh báo</th>
             <th>Trạng thái</th>
             <th>Tạo lúc</th>
@@ -74,9 +82,9 @@ import { EntryDraftResponse } from '../../core/models/entry.model';
                   d.invoice.sellerTaxCode
                 }}</span>
               </td>
-              <td>{{ d.invoice.totalPayable }}</td>
+              <td class="num">{{ d.invoice.totalPayable | vnMoney }}</td>
               <td>{{ d.validation.length }}</td>
-              <td>{{ d.status }}</td>
+              <td class="nowrap">{{ d.status | statusLabel }}</td>
               <td>{{ d.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
           } @empty {

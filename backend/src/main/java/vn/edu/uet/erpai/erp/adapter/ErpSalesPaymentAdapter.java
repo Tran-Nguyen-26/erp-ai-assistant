@@ -35,7 +35,10 @@ public class ErpSalesPaymentAdapter {
   private final NamedParameterJdbcTemplate jdbc;
   private final SqlLoader sql;
 
-  public ErpSalesPaymentAdapter(NamedParameterJdbcTemplate erpJdbcTemplate, SqlLoader sql) {
+  public ErpSalesPaymentAdapter(
+      @org.springframework.beans.factory.annotation.Qualifier("erpJdbcTemplate")
+          NamedParameterJdbcTemplate erpJdbcTemplate,
+      SqlLoader sql) {
     this.jdbc = erpJdbcTemplate;
     this.sql = sql;
   }

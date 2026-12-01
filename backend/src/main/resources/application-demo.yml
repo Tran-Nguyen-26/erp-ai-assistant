@@ -1,9 +1,6 @@
 # Chế độ DEMO: ERP thay bằng dữ liệu tổng hợp trong bộ nhớ (DemoErpQueryService). KHÔNG dùng cho môi trường thật.
 # Chạy cùng dev: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,demo
-management:
-  health:
-    erp:
-      enabled: false   # không có SQL Server trong chế độ demo
+# Health: không có SQL Server → bỏ "erpDb" (@Profile("!demo")) và "db" chỉ kiểm tra DB ứng dụng (DemoHealthConfig).
 app:
   ai:
     # Mô hình nhỏ cho bước chọn công cụ (app.ai.fast-model) KHÔNG bật ở demo: đo trên máy 16GB RAM không GPU,

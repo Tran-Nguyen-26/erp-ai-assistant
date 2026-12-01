@@ -2,6 +2,7 @@ package vn.edu.uet.erpai.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,12 +38,16 @@ public class ErpDataSourceConfig {
   }
 
   @Bean
-  public NamedParameterJdbcTemplate erpJdbcTemplate(DataSource erpDataSource) {
+  // @Qualifier bắt buộc: có DataSource @Primary (DB ứng dụng) thì Spring ưu tiên nó hơn khớp theo
+  // tên tham số
+  public NamedParameterJdbcTemplate erpJdbcTemplate(
+      @Qualifier("erpDataSource") DataSource erpDataSource) {
     return new NamedParameterJdbcTemplate(erpDataSource);
   }
 
   @Bean
-  public PlatformTransactionManager erpTransactionManager(DataSource erpDataSource) {
+  public PlatformTransactionManager erpTransactionManager(
+      @Qualifier("erpDataSource") DataSource erpDataSource) {
     var tm = new DataSourceTransactionManager(erpDataSource);
     tm.setEnforceReadOnly(true);
     return tm;

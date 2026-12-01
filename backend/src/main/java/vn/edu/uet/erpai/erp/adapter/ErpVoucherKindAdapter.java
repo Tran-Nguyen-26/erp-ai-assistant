@@ -115,7 +115,10 @@ public class ErpVoucherKindAdapter {
   private final NamedParameterJdbcTemplate jdbc;
   private final SqlLoader sql;
 
-  public ErpVoucherKindAdapter(NamedParameterJdbcTemplate erpJdbcTemplate, SqlLoader sql) {
+  public ErpVoucherKindAdapter(
+      @org.springframework.beans.factory.annotation.Qualifier("erpJdbcTemplate")
+          NamedParameterJdbcTemplate erpJdbcTemplate,
+      SqlLoader sql) {
     this.jdbc = erpJdbcTemplate;
     this.sql = sql;
   }

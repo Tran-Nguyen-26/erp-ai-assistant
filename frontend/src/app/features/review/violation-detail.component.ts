@@ -75,10 +75,28 @@ import { VnDatePipe, StatusLabelPipe } from '../../shared/format.pipes';
             }
             @if (v.status === 'DISMISSED' || v.status === 'RESOLVED') {
               <button mat-button (click)="reopen()">Mở lại</button>
-            } @else {
-              <button mat-button (click)="dismiss()">Bỏ qua…</button>
+            } @else if (!dismissing()) {
+              <button mat-button (click)="dismissing.set(true)">Bỏ qua…</button>
             }
           </div>
+          @if (dismissing()) {
+            <div class="dismiss-box">
+              <mat-form-field appearance="outline" class="grow">
+                <mat-label>Lý do bỏ qua</mat-label>
+                <input
+                  matInput
+                  name="dismissReason"
+                  [(ngModel)]="dismissReason"
+                  (keyup.enter)="dismiss()"
+                  placeholder="VD: đối tác xác nhận MST đúng"
+                />
+              </mat-form-field>
+              <button mat-flat-button (click)="dismiss()" [disabled]="!dismissReason.trim()">
+                Xác nhận bỏ qua
+              </button>
+              <button mat-button (click)="dismissing.set(false)">Hủy</button>
+            </div>
+          }
           @if (busy()) {
             <mat-progress-bar mode="indeterminate" />
           }
@@ -155,6 +173,13 @@ import { VnDatePipe, StatusLabelPipe } from '../../shared/format.pipes';
   `,
   styles: [
     `
+      .dismiss-box {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
       blockquote {
         margin: 8px 0;
         padding-left: 12px;
@@ -173,6 +198,8 @@ export class ViolationDetailComponent implements OnInit {
   protected readonly v = signal<ViolationResponse | null>(null);
   protected readonly exp = signal<ExplanationResponse | null>(null);
   protected readonly busy = signal(false);
+  protected readonly dismissing = signal(false);
+  protected dismissReason = '';
   protected path = '';
   protected to = '';
   protected rationale = '';
@@ -205,13 +232,18 @@ export class ViolationDetailComponent implements OnInit {
   }
 
   protected dismiss(): void {
-    const reason = window.prompt('Lý do bỏ qua violation này:');
-    if (!reason?.trim()) {
+    const reason = this.dismissReason.trim();
+    if (!reason) {
       return;
     }
-    this.api
-      .dismiss(this.id, reason)
-      .subscribe({ next: (v) => this.v.set(v), error: (e) => this.toast(e) });
+    this.api.dismiss(this.id, reason).subscribe({
+      next: (v) => {
+        this.v.set(v);
+        this.dismissing.set(false);
+        this.dismissReason = '';
+      },
+      error: (e) => this.toast(e),
+    });
   }
 
   protected reopen(): void {

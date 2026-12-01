@@ -9,6 +9,8 @@ import { EntryApiService } from '../../core/api/entry-api.service';
 import { errorMessage } from '../../core/http-error';
 import { EntryDraftResponse } from '../../core/models/entry.model';
 import { SeverityChipComponent } from '../../shared/severity-chip.component';
+import { VnMoneyPipe, StatusLabelPipe } from '../../shared/format.pipes';
+import { PercentPipe } from '@angular/common';
 
 /** Các trường cho phép sửa trực tiếp trên form. */
 const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?: string }[] = [
@@ -24,6 +26,9 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
   selector: 'app-entry-detail',
   standalone: true,
   imports: [
+    PercentPipe,
+    VnMoneyPipe,
+    StatusLabelPipe,
     FormsModule,
     RouterLink,
     MatButtonModule,
@@ -37,7 +42,7 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
       @if (d(); as d) {
         <h1>
           Hóa đơn {{ d.invoice.invoiceSeries }}-{{ d.invoice.invoiceNo }}
-          <span class="chip INFO">{{ d.status }}</span>
+          <span class="chip INFO">{{ d.status | statusLabel }}</span>
         </h1>
 
         <div class="card">
@@ -75,9 +80,9 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
             <p class="muted">Chưa đối chiếu được nhà cung cấp với ERP.</p>
           }
           <p>
-            Tiền hàng <strong>{{ d.invoice.totalBeforeTax }}</strong> · Thuế
-            <strong>{{ d.invoice.totalVat }}</strong> · Thanh toán
-            <strong>{{ d.invoice.totalPayable }}</strong> {{ d.invoice.currency }}
+            Tiền hàng <strong>{{ d.invoice.totalBeforeTax | vnMoney }}</strong> · Thuế
+            <strong>{{ d.invoice.totalVat | vnMoney }}</strong> · Thanh toán
+            <strong>{{ d.invoice.totalPayable | vnMoney }}</strong> {{ d.invoice.currency }}
           </p>
         </div>
 
@@ -88,11 +93,11 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
               <tr>
                 <th>#</th>
                 <th>Diễn giải</th>
-                <th>Thành tiền</th>
+                <th class="num">Thành tiền</th>
                 <th>Thuế suất</th>
                 <th>Nợ</th>
                 <th>Có</th>
-                <th>Tin cậy</th>
+                <th class="num">Tin cậy</th>
               </tr>
             </thead>
             <tbody>
@@ -100,7 +105,7 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
                 <tr>
                   <td>{{ l.lineNo }}</td>
                   <td>{{ l.description }}</td>
-                  <td>{{ l.amount }}</td>
+                  <td class="num">{{ l.amount | vnMoney }}</td>
                   <td>{{ l.vatLabel ?? l.vatRate }}</td>
                   <td>
                     <input
@@ -116,14 +121,14 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
                       [disabled]="locked(d)"
                     />
                   </td>
-                  <td>{{ entries()[i].confidence }}</td>
+                  <td class="num">{{ entries()[i].confidence | percent }}</td>
                 </tr>
               }
               @for (e of vatEntries(); track $index) {
                 <tr>
                   <td></td>
                   <td>{{ e.reason }}</td>
-                  <td>{{ e.amount }}</td>
+                  <td class="num">{{ e.amount | vnMoney }}</td>
                   <td></td>
                   <td>
                     <input class="acct" [(ngModel)]="e.debitAccount" [disabled]="locked(d)" />
@@ -131,7 +136,7 @@ const EDITABLE: { key: keyof EntryDraftResponse['invoice']; label: string; type?
                   <td>
                     <input class="acct" [(ngModel)]="e.creditAccount" [disabled]="locked(d)" />
                   </td>
-                  <td>{{ e.confidence }}</td>
+                  <td class="num">{{ e.confidence | percent }}</td>
                 </tr>
               }
             </tbody>
