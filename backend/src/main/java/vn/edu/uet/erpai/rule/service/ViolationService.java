@@ -144,6 +144,23 @@ public class ViolationService {
                 org.springframework.data.domain.Sort.Direction.DESC, "detectedAt")));
   }
 
+  /**
+   * Nạp nhiều vi phạm một lần (theo công ty); id không thuộc công ty hoặc không tồn tại bị bỏ qua.
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, ViolationResponse> getMany(String companyId, java.util.Collection<UUID> ids) {
+    var out = new java.util.HashMap<UUID, ViolationResponse>();
+    if (ids.isEmpty()) {
+      return out;
+    }
+    for (var v : violations.findAllById(ids)) {
+      if (companyId.equals(v.getCompanyId())) {
+        out.put(v.getId(), ViolationResponse.from(v));
+      }
+    }
+    return out;
+  }
+
   @Transactional(readOnly = true)
   public ViolationResponse get(String companyId, UUID id) {
     return ViolationResponse.from(find(companyId, id));

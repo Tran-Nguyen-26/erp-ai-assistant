@@ -25,15 +25,13 @@ public class RunRulesTool implements AgentTool {
 
   @Override
   public String description() {
-    return "Chạy các rule kiểm tra trên một chứng từ (không lưu). Input: entityRef, entityType (PURCHASE_INVOICE mặc định, SALES_INVOICE, PAYMENT)."
+    return "Chạy các rule kiểm tra trên một chứng từ (không lưu). Input: entityRef (số chứng từ như MH00014, hoặc mã GUID), entityType tùy chọn, tự dò nếu không biết (PURCHASE_INVOICE = hóa đơn mua hàng (mặc định), SALES_INVOICE = hóa đơn bán hàng, PAYMENT = phiếu chi, RECEIPT = phiếu thu, BANK_DEBIT = giấy báo Nợ/ủy nhiệm chi, BANK_CREDIT = giấy báo Có, PURCHASE_RETURN = hàng mua trả lại, SALES_RETURN = hàng bán trả lại)."
         + " Output: danh sách vi phạm (rule, mức độ, thông điệp) hoặc 'không vi phạm'.";
   }
 
   @Override
   public ToolResult execute(CurrentUser user, Map<String, Object> args) {
-    var voucher =
-        erp.getVoucher(
-            ToolArgs.entityType(args), user.companyId(), ToolArgs.string(args, "entityRef", true));
+    var voucher = ToolArgs.voucher(erp, user.companyId(), args, "entityRef");
     var eval = checker.dryRun(voucher);
     if (eval.results().isEmpty()) {
       return ToolResult.ok(

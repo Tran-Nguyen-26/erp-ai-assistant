@@ -24,7 +24,11 @@ import vn.edu.uet.erpai.common.security.SecurityUtils;
 @RequestMapping("/api/v1/violations")
 public class AgentController {
 
-  private static final long SSE_TIMEOUT_MS = 180_000L;
+  /**
+   * Giới hạn một luồng SSE; máy chạy LLM bằng CPU cần dài hơn (cấu hình app.agent.sse-timeout-ms).
+   */
+  @org.springframework.beans.factory.annotation.Value("${app.agent.sse-timeout-ms:180000}")
+  private long sseTimeoutMs = 180_000L;
 
   private final ExplainViolationWorkflow workflow;
   private final ExecutorService chatExecutor;
@@ -69,7 +73,7 @@ public class AgentController {
       @RequestParam(defaultValue = "false") boolean regenerate,
       @RequestParam(defaultValue = "true") boolean withProposal) {
     CurrentUser user = SecurityUtils.currentUser();
-    var emitter = new SseEmitter(SSE_TIMEOUT_MS);
+    var emitter = new SseEmitter(sseTimeoutMs);
     var traceId = MDC.get("traceId");
     try {
       chatExecutor.submit(

@@ -33,7 +33,7 @@ public class KnowledgeSearchService {
 
   public KnowledgeSearchService(
       HybridRetriever retriever, RerankerClient reranker, RagProperties props, AppMetrics metrics) {
-    this(retriever, reranker, props, metrics, true, 0.5);
+    this(retriever, reranker, props, metrics, true, 0.57);
   }
 
   /**
@@ -48,7 +48,7 @@ public class KnowledgeSearchService {
       RagProperties props,
       AppMetrics metrics,
       @Value("${app.rag.reranker-enabled:true}") boolean rerankerEnabled,
-      @Value("${app.rag.fallback-min-score:0.5}") double fallbackMinScore) {
+      @Value("${app.rag.fallback-min-score:0.57}") double fallbackMinScore) {
     this.retriever = retriever;
     this.reranker = reranker;
     this.props = props;
@@ -58,6 +58,17 @@ public class KnowledgeSearchService {
     if (!rerankerEnabled) {
       log.warn("Reranker TẮT (chế độ demo): xếp hạng tri thức bằng điểm RRF, chất lượng thấp hơn");
     }
+  }
+
+  /**
+   * Điểm khi không có reranker: ưu tiên độ tương đồng vector (phân biệt được câu hỏi ngoài kho,
+   * điều mà điểm RRF theo thứ hạng không làm được); không có thì dùng RRF chuẩn hóa.
+   */
+  static double fallbackScore(RetrievedChunk c) {
+    if (c.vectorSimilarity() != null) {
+      return Math.max(0.0, Math.min(1.0, c.vectorSimilarity()));
+    }
+    return Math.min(1.0, c.rrfScore() / MAX_RRF);
   }
 
   /** Điểm RRF lớn nhất có thể (hạng 1 ở cả hai danh sách, k = 60 như trong HybridRetriever). */
@@ -81,7 +92,7 @@ public class KnowledgeSearchService {
     var scores =
         rerankerEnabled
             ? reranker.rerank(query, candidates.stream().map(RetrievedChunk::content).toList())
-            : candidates.stream().mapToDouble(c -> Math.min(1.0, c.rrfScore() / MAX_RRF)).toArray();
+            : candidates.stream().mapToDouble(KnowledgeSearchService::fallbackScore).toArray();
     double minScore = rerankerEnabled ? props.minScore() : fallbackMinScore;
     int limit = Math.min(topK == null ? props.topK() : topK, props.topK());
     var ranked =

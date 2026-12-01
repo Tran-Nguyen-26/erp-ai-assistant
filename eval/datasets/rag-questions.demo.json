@@ -1,0 +1,21 @@
+[
+  {"question": "Mã số thuế của tổ chức gồm bao nhiêu chữ số?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương II > Điều 4"}]},
+  {"question": "Một hóa đơn đầu vào bị ghi nhận hai lần thì xử lý thế nào?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương II > Điều 5"}]},
+  {"question": "Ngày lập chứng từ có được lớn hơn ngày hiện tại không?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương I > Điều 3"}]},
+  {"question": "Có được hạch toán vào tài khoản tổng hợp 156 không?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương III > Điều 7"}]},
+  {"question": "Chứng từ kế toán bắt buộc phải có những nội dung gì?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương I > Điều 2"}]},
+  {"question": "Đơn giá mua của nhà cung cấp tăng bất thường thì cần làm gì?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương II > Điều 6"}]},
+  {"question": "Tài khoản không có trong danh mục tài khoản thì xử lý ra sao?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương III > Điều 8"}]},
+  {"question": "Tiền thuế giá trị gia tăng của từng dòng hóa đơn được tính thế nào?", "asOf": "2026-11-15", "answerable": true,
+   "relevant": [{"docNumber": "QC-MAU-01", "headingPath": "Chương III > Điều 9"}]},
+  {"question": "Thời hạn nộp tờ khai thuế thu nhập doanh nghiệp tạm tính theo quý là khi nào?", "asOf": "2026-11-15", "answerable": false, "relevant": []},
+  {"question": "Mức lương tối thiểu vùng năm 2026 là bao nhiêu?", "asOf": "2026-11-15", "answerable": false, "relevant": []},
+  {"question": "Phương pháp khấu hao tài sản cố định theo đường thẳng được quy định thế nào?", "asOf": "2026-11-15", "answerable": false, "relevant": []}
+]

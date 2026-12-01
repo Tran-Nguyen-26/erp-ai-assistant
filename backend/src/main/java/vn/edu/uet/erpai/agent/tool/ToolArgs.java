@@ -43,7 +43,53 @@ final class ToolArgs {
       // rơi xuống lỗi bên dưới
     }
     throw new BusinessException(
-        "TOOL_ARG_INVALID", "entityType phải là PURCHASE_INVOICE, SALES_INVOICE hoặc PAYMENT");
+        "TOOL_ARG_INVALID",
+        "entityType phải là một trong "
+            + vn.edu.uet.erpai.erp.service.ErpQueryService.SUPPORTED_TYPES);
+  }
+
+  private static final java.util.regex.Pattern GUID =
+      java.util.regex.Pattern.compile(
+          "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(@.*)?$");
+
+  /**
+   * Tải chứng từ theo khóa GUID hoặc theo SỐ CHỨNG TỪ (vd "MH00014") — người dùng thường hỏi bằng
+   * số. Với số chứng từ: tìm khớp chính xác trong 12 tháng gần nhất, thử loại được nêu trước rồi
+   * mọi loại.
+   */
+  static vn.edu.uet.erpai.erp.model.ErpVoucher voucher(
+      vn.edu.uet.erpai.erp.service.ErpQueryService erp,
+      String companyId,
+      Map<String, Object> args,
+      String key) {
+    var ref = string(args, key, true);
+    var type = entityType(args);
+    if (GUID.matcher(ref).matches()) {
+      return erp.getVoucher(type, companyId, ref);
+    }
+    var types = new java.util.ArrayList<vn.edu.uet.erpai.erp.model.ErpEntityType>();
+    if (string(args, "entityType", false) != null) {
+      types.add(type);
+    }
+    vn.edu.uet.erpai.erp.service.ErpQueryService.SUPPORTED_TYPES.stream()
+        .filter(t -> !types.contains(t))
+        .forEach(types::add);
+    var to = LocalDate.now();
+    var from = to.minusDays(364);
+    for (var t : types) {
+      var page =
+          erp.listVouchers(
+              t, companyId, from, to, 0, 20, new vn.edu.uet.erpai.erp.model.VoucherFilter(ref, ""));
+      for (var v : page.items()) {
+        if (ref.equalsIgnoreCase(v.voucherNo())) {
+          return erp.getVoucher(t, companyId, v.ref());
+        }
+      }
+    }
+    throw new BusinessException(
+        "ERP_VOUCHER_NOT_FOUND",
+        "Không tìm thấy chứng từ số " + ref + " trong 12 tháng gần nhất",
+        org.springframework.http.HttpStatus.NOT_FOUND);
   }
 
   /** Số nguyên trong [1, max]; mặc định {@code def}. */

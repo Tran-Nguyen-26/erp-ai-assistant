@@ -12,11 +12,14 @@ import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-error';
 import { ReviewJobResponse } from '../../core/models/admin.model';
 import { VOUCHER_TYPES } from '../../core/models/voucher-types';
+import { StatusLabelPipe, VnDatePipe } from '../../shared/format.pipes';
 
 @Component({
   selector: 'app-review-jobs',
   standalone: true,
   imports: [
+    StatusLabelPipe,
+    VnDatePipe,
     FormsModule,
     DatePipe,
     MatButtonModule,
@@ -53,8 +56,8 @@ import { VOUCHER_TYPES } from '../../core/models/voucher-types';
       @for (j of jobs(); track j.id) {
         <div class="card">
           <div class="toolbar-row">
-            <strong>{{ j.periodFrom }} → {{ j.periodTo }}</strong>
-            <span class="chip INFO">{{ j.status }}</span>
+            <strong>{{ j.periodFrom | vnDate }} → {{ j.periodTo | vnDate }}</strong>
+            <span class="chip INFO">{{ j.status | statusLabel }}</span>
             <span class="grow"></span>
             <span class="muted">{{ j.startedAt | date: 'dd/MM HH:mm' }}</span>
             @if (
@@ -85,10 +88,11 @@ export class ReviewJobsComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
 
   protected readonly jobs = signal<ReviewJobResponse[]>([]);
-  protected from = '';
+  // mặc định 3 tháng gần nhất
+  protected from = new Date(Date.now() - 89 * 86_400_000).toISOString().slice(0, 10);
   protected types: string[] = ['PURCHASE_INVOICE'];
   protected readonly voucherTypes = VOUCHER_TYPES;
-  protected to = '';
+  protected to = new Date().toISOString().slice(0, 10);
   private timer: ReturnType<typeof setInterval> | undefined;
 
   ngOnInit(): void {

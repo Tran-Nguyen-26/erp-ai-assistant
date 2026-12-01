@@ -47,7 +47,8 @@ public class HybridRetriever {
           GROUP BY id
       )
       SELECT c.id, c.document_id, d.doc_number, d.title, d.effective_from,
-             c.heading_path, c.content, f.rrf
+             c.heading_path, c.content, f.rrf,
+             1 - (c.embedding <=> (SELECT qv FROM params)) AS vec_sim
       FROM fused f
       JOIN knowledge_chunk c ON c.id = f.id
       JOIN knowledge_document d ON d.id = c.document_id
@@ -85,7 +86,8 @@ public class HybridRetriever {
                     ? null
                     : rs.getDate("effective_from").toLocalDate(),
                 rs.getDouble("rrf"),
-                null),
+                null,
+                rs.getDouble("vec_sim")),
         vector,
         query,
         date,

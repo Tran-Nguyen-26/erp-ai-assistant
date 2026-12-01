@@ -212,6 +212,10 @@ class ProposalFlowIT extends AbstractPostgresIT {
                 Integer.class))
         .isGreaterThanOrEqualTo(6);
     mvc.perform(get("/api/v1/proposals?status=EXPORTED").header("Authorization", acc))
-        .andExpect(jsonPath("$.totalItems").value(1));
+        .andExpect(jsonPath("$.totalItems").value(1))
+        // danh sách có thông tin vi phạm (số chứng từ, rule, mức độ), không chỉ GUID
+        .andExpect(jsonPath("$.items[0].entityNo").value("MH88"))
+        .andExpect(jsonPath("$.items[0].violation.ruleId").isNotEmpty())
+        .andExpect(jsonPath("$.items[0].violation.severity").isNotEmpty());
   }
 }

@@ -44,7 +44,11 @@ public class ChatWorkflow {
 
   private static final Logger log = LoggerFactory.getLogger(ChatWorkflow.class);
   private static final int MAX_QUESTION = 4000;
-  private static final int MAX_TOOL_CONTENT = 6000;
+
+  /** Số ký tự tối đa của một kết quả công cụ đưa vào prompt (máy chạy CPU nên đặt nhỏ hơn). */
+  @Value("${app.agent.max-tool-content:6000}")
+  private int maxToolContent = 6000;
+
   private static final Pattern CITATION = Pattern.compile("\\[(\\d{1,3})]");
   static final String NO_EVIDENCE_ANSWER =
       "Không tìm thấy căn cứ đủ tin cậy trong kho tài liệu để trả lời câu hỏi này.";
@@ -142,6 +146,7 @@ public class ChatWorkflow {
     final List<RetrievedChunk> passages = new ArrayList<>();
     final List<String> sensitive = new ArrayList<>();
     final Set<String> seenCalls = new java.util.HashSet<>();
+    final Set<String> seenResults = new java.util.HashSet<>();
     boolean usedKnowledge;
     boolean knowledgeInsufficient;
     boolean hasDataResult;
@@ -154,14 +159,17 @@ public class ChatWorkflow {
   private void runTools(Turn turn, List<AgentMessage> history, TurnState st, ChatEvents out) {
     var user = turn.user();
     var tools = registry.forRole(user.role());
-    var system = decisionPrompt.replace("{{tools}}", describe(tools));
+    var system =
+        decisionPrompt
+            .replace("{{tools}}", describe(tools))
+            .replace("{{today}}", java.time.LocalDate.now().toString());
     for (int step = 0; step < maxSteps; step++) {
-      var decision = llm.generate(system, prompt(turn, history, st, true), ToolDecision.class);
+      var decision = llm.generateFast(system, prompt(turn, history, st, true), ToolDecision.class);
       if (decision == null || decision.isFinal()) {
         return;
       }
       var args = decision.args() == null ? Map.<String, Object>of() : decision.args();
-      var key = decision.tool() + "|" + new java.util.TreeMap<>(args);
+      var key = decision.tool() + "|" + callKey(args);
       if (!st.seenCalls.add(key)) {
         return; // cùng một lời gọi lặp lại: dừng để tránh vòng lặp
       }
@@ -178,8 +186,41 @@ public class ChatWorkflow {
           Map.of("tool", decision.tool(), "status", result.status(), "summary", result.summary()));
       st.toolCalls++;
       st.sensitive.addAll(result.sensitive());
+      if (tool.isEmpty()) {
+        return; // công cụ không tồn tại / không được phép: không để model đoán tiếp, chuyển sang
+        // trả lời
+      }
+      // cùng công cụ trả về đúng kết quả đã có (model hỏi lại bằng tham số khác) → không có thông
+      // tin mới
+      boolean repeated = !st.seenResults.add(decision.tool() + "|" + result.summary());
+      int passagesBefore = st.passages.size();
       absorb(st, decision.tool(), result);
+      if (repeated && result.passages().isEmpty()) {
+        return;
+      }
+      // tìm lại tri thức mà không có đoạn mới → đã đủ những gì kho có: chuyển sang trả lời,
+      // tránh tốn thêm một lượt gọi LLM cho mỗi lần model diễn đạt lại câu truy vấn
+      if (!result.passages().isEmpty() && st.passages.size() == passagesBefore) {
+        return;
+      }
     }
+  }
+
+  /** Khóa so trùng lời gọi: bỏ tham số rỗng/null, chuỗi chuẩn hóa khoảng trắng và chữ thường. */
+  public static String callKey(Map<String, Object> args) {
+    var normalized = new java.util.TreeMap<String, Object>();
+    args.forEach(
+        (k, v) -> {
+          if (v == null || (v instanceof String s && s.isBlank())) {
+            return;
+          }
+          normalized.put(
+              k,
+              v instanceof String s
+                  ? s.strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT)
+                  : v);
+        });
+    return normalized.toString();
   }
 
   private ToolResult run(AgentTool tool, CurrentUser user, Map<String, Object> args) {
@@ -207,8 +248,13 @@ public class ChatWorkflow {
       st.knowledgeInsufficient = true;
     } else if ("OK".equals(result.status()) && result.passages().isEmpty()) {
       st.hasDataResult = true;
+      // dòng tóm tắt (vd "31 chứng từ ...") đứng đầu: chứa tổng số mà danh sách chi tiết có thể đã
+      // cắt bớt
+      if (result.summary() != null && content != null && !content.startsWith(result.summary())) {
+        content = "Tóm tắt: " + result.summary() + "\n" + content;
+      }
     }
-    st.scratch.add(new Scratch(tool, result.status(), cut(content, MAX_TOOL_CONTENT)));
+    st.scratch.add(new Scratch(tool, result.status(), cut(content, maxToolContent)));
   }
 
   private void record(Turn turn, String tool, Map<String, Object> args, ToolResult result) {
@@ -376,7 +422,14 @@ public class ChatWorkflow {
       }
       sb.append("</passages>\n");
     }
-    sb.append(decision ? "Hãy chọn bước tiếp theo (JSON)." : "Hãy trả lời câu hỏi.");
+    if (decision) {
+      sb.append("Hãy chọn bước tiếp theo (JSON).");
+    } else {
+      // nhắc lại câu hỏi ở cuối: sau một khối dữ liệu dài, mô hình nhỏ dễ trả lời lạc đề
+      sb.append("<question>\n")
+          .append(PromptSafety.data(turn.content()))
+          .append("\n</question>\nHãy trả lời TRỰC TIẾP câu hỏi trên.");
+    }
     return sb.toString();
   }
 

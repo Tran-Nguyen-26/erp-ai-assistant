@@ -95,4 +95,52 @@ class KnowledgeSearchServiceTest {
     assertThat(fallback.search("q", null, null).sufficient())
         .isFalse(); // dưới ngưỡng → không đủ căn cứ
   }
+
+  @Test
+  void withoutRerankerVectorSimilarityDecidesAndSeparatesOutOfScopeQuestions() {
+    var fallback =
+        new KnowledgeSearchService(
+            retriever,
+            reranker,
+            props,
+            vn.edu.uet.erpai.common.metrics.AppMetrics.noop(),
+            false,
+            0.57);
+    // cùng điểm RRF 0.5 (đứng đầu chỉ một danh sách) nhưng độ tương đồng vector khác nhau
+    double rrf = 1.0 / 61;
+    var relevant =
+        new RetrievedChunk(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "TT01",
+            "t",
+            "Điều 4",
+            "a",
+            null,
+            rrf,
+            null,
+            0.72);
+    var offTopic =
+        new RetrievedChunk(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "TT01",
+            "t",
+            "Điều 9",
+            "b",
+            null,
+            rrf,
+            null,
+            0.43);
+
+    when(retriever.retrieve(any(), any())).thenReturn(List.of(offTopic, relevant));
+    var hit = fallback.search("q", null, null);
+    assertThat(hit.sufficient()).isTrue();
+    assertThat(hit.chunks()).extracting(RetrievedChunk::headingPath).containsExactly("Điều 4");
+    assertThat(hit.maxScore()).isEqualTo(0.72);
+
+    when(retriever.retrieve(any(), any())).thenReturn(List.of(offTopic));
+    assertThat(fallback.search("q", null, null).sufficient()).isFalse();
+    org.mockito.Mockito.verifyNoInteractions(reranker);
+  }
 }

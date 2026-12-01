@@ -5,6 +5,14 @@ public interface LlmClient {
 
   <T> T generate(String systemPrompt, String userPrompt, Class<T> outputType);
 
+  /**
+   * Như {@link #generate} nhưng có thể dùng mô hình nhỏ/nhanh hơn (cấu hình {@code
+   * app.ai.fast-model}) cho các bước đơn giản như chọn công cụ. Mặc định dùng mô hình chính.
+   */
+  default <T> T generateFast(String systemPrompt, String userPrompt, Class<T> outputType) {
+    return generate(systemPrompt, userPrompt, outputType);
+  }
+
   /** Ảnh đính kèm cho mô hình đa phương thức. */
   record Image(byte[] data, String mimeType) {}
 

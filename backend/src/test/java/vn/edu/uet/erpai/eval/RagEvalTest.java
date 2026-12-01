@@ -78,6 +78,12 @@ class RagEvalTest {
     assertThat(report.unanswerable()).isEqualTo(2);
     assertThat(report.refusalRate()).isEqualTo(0.5);
     assertThat(report.p95Millis()).isGreaterThanOrEqualTo(report.p50Millis());
+    // chi tiết từng câu: hạng đáp án đúng và điểm cao nhất, kể cả câu ngoài kho
+    assertThat(report.rows()).hasSize(6);
+    assertThat(report.rows().get(0).firstRelevantRank()).isEqualTo(1);
+    assertThat(report.rows().get(2).firstRelevantRank()).isEqualTo(4);
+    assertThat(report.rows().get(3).firstRelevantRank()).isZero(); // trượt
+    assertThat(report.rows().get(5).sufficient()).isTrue(); // lẽ ra phải từ chối
   }
 
   @Test
@@ -102,9 +108,26 @@ class RagEvalTest {
 
   @Test
   void ragReportIsWritten() throws Exception {
-    var report = new RagEvalReport(2, 1, 1, 1, 1, 1, 1, 1, 10, 20);
+    var report =
+        new RagEvalReport(
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            10,
+            20,
+            List.of(new RagEvalReport.Row("Câu | hỏi", true, true, 0.9, 1, 3)));
     var dir = Files.createTempDirectory("rag-eval");
     var file = EvalReportWriter.write(report, dir);
-    assertThat(Files.readString(file)).contains("Hit@1").contains("MRR").contains("p95 20 ms");
+    assertThat(Files.readString(file))
+        .contains("Hit@1")
+        .contains("MRR")
+        .contains("p95 20 ms")
+        .contains("Câu / hỏi")
+        .contains("0.900");
   }
 }

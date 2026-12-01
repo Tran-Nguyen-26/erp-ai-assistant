@@ -28,6 +28,7 @@ public final class RagEvalRunner {
 
   public RagEvalReport run(List<RagQuestion> questions) {
     var ranked = new ArrayList<Query>();
+    var rows = new ArrayList<RagEvalReport.Row>();
     var latencies = new ArrayList<Long>();
     int unanswerable = 0;
     int refused = 0;
@@ -38,6 +39,14 @@ public final class RagEvalRunner {
       if (!q.answerable()) {
         unanswerable++;
         if (!result.sufficient()) refused++;
+        rows.add(
+            new RagEvalReport.Row(
+                q.question(),
+                false,
+                result.sufficient(),
+                result.maxScore(),
+                0,
+                result.chunks().size()));
         continue;
       }
       var ids = new ArrayList<String>();
@@ -48,6 +57,13 @@ public final class RagEvalRunner {
         if (matches(c, q)) relevant.add(id);
       }
       ranked.add(new Query(ids, Set.copyOf(relevant)));
+      int rank = 0;
+      for (int i = 0; i < ids.size() && rank == 0; i++) {
+        if (relevant.contains(ids.get(i))) rank = i + 1;
+      }
+      rows.add(
+          new RagEvalReport.Row(
+              q.question(), true, result.sufficient(), result.maxScore(), rank, ids.size()));
     }
     latencies.sort(null);
     return new RagEvalReport(
@@ -60,7 +76,8 @@ public final class RagEvalRunner {
         unanswerable,
         unanswerable == 0 ? 1.0 : (double) refused / unanswerable,
         percentile(latencies, 0.50),
-        percentile(latencies, 0.95));
+        percentile(latencies, 0.95),
+        rows);
   }
 
   static boolean matches(RetrievedChunk c, RagQuestion q) {

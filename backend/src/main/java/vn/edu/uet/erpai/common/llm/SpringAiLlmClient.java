@@ -18,13 +18,16 @@ public class SpringAiLlmClient implements LlmClient {
   private final ChatClient chat;
   private final String modelName;
   private final String visionModel;
+  private final String fastModel;
   private final AppMetrics metrics;
 
   public SpringAiLlmClient(
       ChatModel chatModel,
       @Value("${spring.ai.ollama.chat.options.model:qwen2.5:7b}") String modelName,
       @Value("${app.ai.vision-model:qwen2.5vl:7b}") String visionModel,
+      @Value("${app.ai.fast-model:}") String fastModel,
       AppMetrics metrics) {
+    this.fastModel = fastModel == null ? "" : fastModel.strip();
     this.metrics = metrics;
     this.chat = ChatClient.builder(chatModel).build();
     this.modelName = modelName;
@@ -34,12 +37,33 @@ public class SpringAiLlmClient implements LlmClient {
   @Override
   public <T> T generate(String systemPrompt, String userPrompt, Class<T> outputType) {
     return metrics.time(
-        "llm.call", () -> doGenerate(systemPrompt, userPrompt, outputType), "kind", "text");
+        "llm.call", () -> doGenerate(systemPrompt, userPrompt, outputType, null), "kind", "text");
   }
 
-  private <T> T doGenerate(String systemPrompt, String userPrompt, Class<T> outputType) {
+  @Override
+  public <T> T generateFast(String systemPrompt, String userPrompt, Class<T> outputType) {
+    if (fastModel.isEmpty()) {
+      return generate(systemPrompt, userPrompt, outputType);
+    }
+    return metrics.time(
+        "llm.call",
+        () -> doGenerate(systemPrompt, userPrompt, outputType, fastModel),
+        "kind",
+        "fast");
+  }
+
+  private <T> T doGenerate(
+      String systemPrompt, String userPrompt, Class<T> outputType, String modelOverride) {
     try {
-      return chat.prompt().system(systemPrompt).user(userPrompt).call().entity(outputType);
+      var request = chat.prompt().system(systemPrompt).user(userPrompt);
+      if (modelOverride != null) {
+        request =
+            request.options(
+                org.springframework.ai.chat.prompt.ChatOptions.builder()
+                    .model(modelOverride)
+                    .build());
+      }
+      return request.call().entity(outputType);
     } catch (ResourceAccessException e) {
       log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       boolean timeout = e.getCause() instanceof java.net.SocketTimeoutException;

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,8 @@ import { PageResponse } from '../../core/models/page.model';
 import { VoucherListItem } from '../../core/models/voucher.model';
 import { VOUCHER_TYPES } from '../../core/models/voucher-types';
 import { SeverityChipComponent } from '../../shared/severity-chip.component';
+import { VnDatePipe, VnMoneyPipe } from '../../shared/format.pipes';
+import { VI_PAGINATOR } from '../../core/paginator-intl';
 
 function isoDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -23,8 +25,11 @@ function isoDate(d: Date): string {
 
 @Component({
   selector: 'app-voucher-search',
+  providers: [VI_PAGINATOR],
   standalone: true,
   imports: [
+    VnDatePipe,
+    VnMoneyPipe,
     FormsModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -77,7 +82,7 @@ function isoDate(d: Date): string {
             <th>Ngày</th>
             <th>Đối tượng</th>
             <th>Diễn giải</th>
-            <th class="num">Tổng tiền</th>
+            <th class="num">Tổng tiền (VND)</th>
             <th>Vi phạm</th>
             <th></th>
           </tr>
@@ -86,12 +91,12 @@ function isoDate(d: Date): string {
           @for (v of data()?.items ?? []; track v.entityRef) {
             <tr>
               <td>{{ v.voucherNo ?? v.entityRef }}</td>
-              <td>{{ v.voucherDate }}</td>
+              <td class="nowrap">{{ v.voucherDate | vnDate }}</td>
               <td>
                 {{ v.partner?.name }}<br /><span class="muted">{{ v.partner?.taxCode }}</span>
               </td>
               <td>{{ v.description }}</td>
-              <td class="num">{{ v.totalAmount }} {{ v.currency }}</td>
+              <td class="num">{{ v.totalAmount | vnMoney }}</td>
               <td>
                 @if (v.openViolationCount > 0 && v.maxSeverity) {
                   <app-severity-chip [severity]="v.maxSeverity" /> {{ v.openViolationCount }}
@@ -146,7 +151,7 @@ function isoDate(d: Date): string {
     `,
   ],
 })
-export class VoucherSearchComponent {
+export class VoucherSearchComponent implements OnInit {
   private readonly vouchers = inject(VoucherApiService);
   private readonly violations = inject(ViolationApiService);
   private readonly router = inject(Router);
@@ -154,7 +159,8 @@ export class VoucherSearchComponent {
 
   protected readonly voucherTypes = VOUCHER_TYPES;
   protected voucherType = 'PURCHASE_INVOICE';
-  protected periodFrom = isoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  // mặc định 3 tháng gần nhất (một kỳ ERP tối đa 12 tháng)
+  protected periodFrom = isoDate(new Date(Date.now() - 89 * 86_400_000));
   protected periodTo = isoDate(new Date());
   protected q = '';
   protected partnerTaxCode = '';
@@ -164,6 +170,10 @@ export class VoucherSearchComponent {
   protected readonly loading = signal(false);
   protected readonly checking = signal<string | null>(null);
   protected readonly message = signal('');
+
+  ngOnInit(): void {
+    this.search(0);
+  }
 
   protected search(page: number): void {
     if (!this.periodFrom || !this.periodTo || this.periodFrom > this.periodTo) {

@@ -1,17 +1,63 @@
 @use '@angular/material' as mat;
 
+// Giao diện phong cách phần mềm kế toán: xanh dương chủ đạo, menu trái đậm màu, lưới dữ liệu dày đặc.
 html {
-  color-scheme: light dark;
+  color-scheme: light;
   @include mat.theme(
     (
       color: (
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
+        theme-type: light,
       ),
-      typography: Roboto,
-      density: 0,
+      typography: (
+        plain-family: 'Roboto, Segoe UI, Helvetica Neue, Arial, sans-serif',
+        brand-family: 'Roboto, Segoe UI, Helvetica Neue, Arial, sans-serif',
+      ),
+      density: -2,
     )
   );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 4px,
+      outlined-container-shape: 4px,
+      text-container-shape: 4px,
+      filled-container-color: var(--erp-primary),
+      filled-label-text-color: #fff,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 4px,
+    )
+  );
+
+  --erp-primary: #0b6bcb;
+  --erp-primary-hover: #0a5cae;
+  --erp-primary-soft: #e3f0fc;
+  --erp-bg: #eef2f6;
+  --erp-surface: #ffffff;
+  --erp-border: #d8dfe7;
+  --erp-grid-head: #e9f1fa;
+  --erp-grid-head-text: #1f3b5c;
+  --erp-hover: #f0f7ff;
+  --erp-zebra: #fafcfe;
+  --erp-text: #1d2733;
+  --erp-text-2: #4a5866;
+  --erp-text-3: #7a8896;
+  --erp-side-w: 228px;
+  --erp-side-bg: #0f3b66;
+  --erp-side-brand: #0b2f52;
+  --erp-side-fg: #cfe0f2;
+  --erp-side-hover: rgba(255, 255, 255, 0.07);
+  --erp-side-active: #1a5a96;
+  --erp-ok: #1e8e3e;
+  --erp-warn-bg: #fff4d6;
+  --erp-warn-fg: #7a5200;
+  --erp-err-bg: #fde7e7;
+  --erp-err-fg: #b3261e;
+  --erp-info-bg: #e3f0fc;
+  --erp-info-fg: #0b5394;
 }
 
 html,
@@ -20,58 +66,143 @@ body {
   margin: 0;
 }
 body {
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  font-family: Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13.5px;
+  background: var(--erp-bg);
+  color: var(--erp-text);
 }
 
+// ---------- trang ----------
 .page {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
+  padding: 16px 20px 24px;
 }
 .page h1 {
-  margin: 0 0 16px;
-  font: var(--mat-sys-headline-small);
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--erp-grid-head-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+.page h1::before {
+  content: '';
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--erp-primary);
+}
+.page h2,
+.page h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--erp-grid-head-text);
+  margin: 4px 0 10px;
+}
+
+.card {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 2px rgba(16, 42, 67, 0.04);
+}
+
+// thanh công cụ / bộ lọc
 .toolbar-row {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+.page > .toolbar-row {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 6px;
+  padding: 10px 12px 0;
+}
+.toolbar-row {
+  // ô nhập gọn (cao 40px) và chữ nhỏ như lưới dữ liệu
+  @include mat.theme(
+    (
+      density: -4,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      container-text-size: 13.5px,
+      outlined-label-text-size: 13.5px,
+    )
+  );
+  @include mat.select-overrides(
+    (
+      trigger-text-size: 13.5px,
+    )
+  );
+}
+.toolbar-row .mat-mdc-form-field {
+  min-width: 170px;
 }
 .grow {
   flex: 1;
 }
 .muted {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--erp-text-3);
 }
-.chip {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
+.nowrap {
+  white-space: nowrap;
 }
-.chip.ERROR {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+// bảng bằng chứng (khóa → giá trị) trong chi tiết vi phạm
+.page table.evidence-table {
+  width: auto;
+  min-width: 360px;
+  margin-bottom: 12px;
 }
-.chip.WARNING {
-  background: #ffe9b8;
-  color: #5b4300;
+.page table.evidence-table th {
+  background: #f5f8fb;
+  width: 160px;
 }
-.chip.INFO {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+
+// ---------- lưới dữ liệu ----------
+.page table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 13px;
 }
-.card {
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-  background: var(--mat-sys-surface-container-lowest);
+.page table th {
+  background: var(--erp-grid-head);
+  color: var(--erp-grid-head-text);
+  font-weight: 600;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--erp-border) !important;
+}
+.page table th,
+.page table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #edf1f5;
+  vertical-align: top;
+}
+.page table th + th,
+.page table td + td {
+  border-left: 1px solid #edf1f5;
+}
+.page table tbody tr:nth-child(even) {
+  background: var(--erp-zebra);
+}
+.page table tbody tr:hover {
+  background: var(--erp-hover);
+}
+.page table tbody tr:last-child td {
+  border-bottom: 0;
 }
 table.full {
   width: 100%;
@@ -79,14 +210,49 @@ table.full {
 tr.clickable {
   cursor: pointer;
 }
-tr.clickable:hover {
-  background: var(--mat-sys-surface-container);
+.num,
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
+.mat-mdc-paginator {
+  background: transparent !important;
+  font-size: 12.5px;
+}
+
+// ---------- nhãn mức độ / trạng thái ----------
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.chip.ERROR {
+  background: var(--erp-err-bg);
+  color: var(--erp-err-fg);
+}
+.chip.WARNING {
+  background: var(--erp-warn-bg);
+  color: var(--erp-warn-fg);
+}
+.chip.INFO {
+  background: var(--erp-info-bg);
+  color: var(--erp-info-fg);
+}
+
 pre.evidence {
-  background: var(--mat-sys-surface-container);
+  background: #f5f8fb;
+  border: 1px solid var(--erp-border);
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: auto;
+  font-size: 12.5px;
 }
 .kv {
   display: grid;
@@ -94,16 +260,29 @@ pre.evidence {
   gap: 6px 16px;
 }
 .kv dt {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--erp-text-3);
 }
 .kv dd {
   margin: 0;
 }
-@media (max-width: 720px) {
+
+// nút chính đậm màu thương hiệu
+.mat-mdc-unelevated-button:not(:disabled) {
+  background: var(--erp-primary);
+}
+.mat-mdc-unelevated-button:not(:disabled):hover {
+  background: var(--erp-primary-hover);
+}
+
+@media (max-width: 760px) {
   .page {
     padding: 12px;
   }
   .kv {
     grid-template-columns: 1fr;
+  }
+  .page table {
+    display: block;
+    overflow-x: auto;
   }
 }

@@ -10,12 +10,31 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'review' },
+      { path: '', pathMatch: 'full', redirectTo: 'admin/dashboard' },
       {
         path: 'review',
         loadComponent: () =>
           import('./features/review/violation-list.component').then(
             (m) => m.ViolationListComponent,
+          ),
+      },
+      {
+        path: 'assistant',
+        loadComponent: () =>
+          import('./features/assistant-chat/assistant-chat.component').then(
+            (m) => m.AssistantChatComponent,
+          ),
+      },
+      {
+        path: 'entry',
+        loadComponent: () =>
+          import('./features/data-entry/entry-list.component').then((m) => m.EntryListComponent),
+      },
+      {
+        path: 'entry/:id',
+        loadComponent: () =>
+          import('./features/data-entry/entry-detail.component').then(
+            (m) => m.EntryDetailComponent,
           ),
       },
       {

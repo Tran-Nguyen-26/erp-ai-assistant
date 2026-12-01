@@ -180,7 +180,15 @@ public class ProposalService {
           if (violationId != null) p.add(cb.equal(root.get("violationId"), violationId));
           return cb.and(p.toArray(Predicate[]::new));
         };
-    return proposals.findAll(spec, pageable).map(p -> ProposalResponse.from(p, null));
+    var page = proposals.findAll(spec, pageable);
+    // nạp vi phạm của cả trang một lần để danh sách có số chứng từ, rule và mức độ
+    var ids =
+        page.getContent().stream()
+            .map(Proposal::getViolationId)
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.toSet());
+    var byId = violations.getMany(companyId, ids);
+    return page.map(p -> ProposalResponse.from(p, byId.get(p.getViolationId())));
   }
 
   @Transactional(readOnly = true)

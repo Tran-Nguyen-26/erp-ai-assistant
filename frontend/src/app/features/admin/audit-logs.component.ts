@@ -10,9 +10,11 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { errorMessage } from '../../core/http-error';
 import { AuditLogResponse } from '../../core/models/admin.model';
 import { PageResponse } from '../../core/models/page.model';
+import { VI_PAGINATOR } from '../../core/paginator-intl';
 
 @Component({
   selector: 'app-audit-logs',
+  providers: [VI_PAGINATOR],
   standalone: true,
   imports: [
     FormsModule,

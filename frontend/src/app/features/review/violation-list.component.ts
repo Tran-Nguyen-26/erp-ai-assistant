@@ -14,11 +14,16 @@ import { PageResponse } from '../../core/models/page.model';
 import { ViolationResponse, ViolationSummary } from '../../core/models/violation.model';
 import { SeverityChipComponent } from '../../shared/severity-chip.component';
 import { VOUCHER_TYPES } from '../../core/models/voucher-types';
+import { VnDatePipe, StatusLabelPipe } from '../../shared/format.pipes';
+import { VI_PAGINATOR } from '../../core/paginator-intl';
 
 @Component({
   selector: 'app-violation-list',
+  providers: [VI_PAGINATOR],
   standalone: true,
   imports: [
+    VnDatePipe,
+    StatusLabelPipe,
     FormsModule,
     DatePipe,
     MatButtonModule,
@@ -73,7 +78,7 @@ import { VOUCHER_TYPES } from '../../core/models/voucher-types';
           <mat-label>Trạng thái</mat-label>
           <mat-select multiple [(ngModel)]="status" (selectionChange)="reload(0)">
             @for (s of statuses; track s) {
-              <mat-option [value]="s">{{ s }}</mat-option>
+              <mat-option [value]="s">{{ s | statusLabel }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -82,7 +87,7 @@ import { VOUCHER_TYPES } from '../../core/models/voucher-types';
           <mat-select [(ngModel)]="severity" (selectionChange)="reload(0)">
             <mat-option value="">Tất cả</mat-option>
             @for (s of ['ERROR', 'WARNING', 'INFO']; track s) {
-              <mat-option [value]="s">{{ s }}</mat-option>
+              <mat-option [value]="s">{{ s | statusLabel }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -112,10 +117,12 @@ import { VOUCHER_TYPES } from '../../core/models/voucher-types';
               <td><app-severity-chip [severity]="v.severity" /></td>
               <td>{{ v.ruleId }}</td>
               <td>
-                {{ v.entityNo ?? v.entityRef }}<br /><span class="muted">{{ v.entityDate }}</span>
+                {{ v.entityNo ?? v.entityRef }}<br /><span class="muted nowrap">{{
+                  v.entityDate | vnDate
+                }}</span>
               </td>
               <td>{{ v.message }}</td>
-              <td>{{ v.status }}</td>
+              <td class="nowrap">{{ v.status | statusLabel }}</td>
               <td>{{ v.detectedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
           } @empty {

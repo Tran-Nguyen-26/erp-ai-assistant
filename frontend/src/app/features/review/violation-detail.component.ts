@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { JsonPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -12,13 +11,15 @@ import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-error';
 import { ExplanationResponse, ViolationResponse } from '../../core/models/violation.model';
 import { SeverityChipComponent } from '../../shared/severity-chip.component';
+import { VnDatePipe, StatusLabelPipe } from '../../shared/format.pipes';
 
 @Component({
   selector: 'app-violation-detail',
   standalone: true,
   imports: [
+    VnDatePipe,
+    StatusLabelPipe,
     FormsModule,
-    JsonPipe,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -40,9 +41,9 @@ import { SeverityChipComponent } from '../../shared/severity-chip.component';
               {{ v.entityNo ?? '—' }} <span class="muted">({{ v.entityRef }})</span>
             </dd>
             <dt>Ngày chứng từ</dt>
-            <dd>{{ v.entityDate ?? '—' }}</dd>
+            <dd>{{ (v.entityDate | vnDate) || '—' }}</dd>
             <dt>Trạng thái</dt>
-            <dd>{{ v.status }}</dd>
+            <dd>{{ v.status | statusLabel }}</dd>
             <dt>Thông điệp</dt>
             <dd>{{ v.message }}</dd>
             @if (v.dismissReason) {
@@ -51,7 +52,20 @@ import { SeverityChipComponent } from '../../shared/severity-chip.component';
             }
           </dl>
           <h3>Bằng chứng</h3>
-          <pre class="evidence">{{ v.evidence | json }}</pre>
+          <table class="evidence-table">
+            <tbody>
+              @for (e of evidenceRows(v.evidence); track e[0]) {
+                <tr>
+                  <th>{{ e[0] }}</th>
+                  <td>{{ e[1] }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="muted">Không có bằng chứng chi tiết.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
           <div class="toolbar-row">
             <button mat-flat-button (click)="explain(false)" [disabled]="busy()">
               Giải thích bằng AI
@@ -215,5 +229,12 @@ export class ViolationDetailComponent implements OnInit {
 
   private toast(e: unknown): void {
     this.snack.open(errorMessage(e), 'Đóng', { duration: 6000 });
+  }
+
+  protected evidenceRows(evidence: Record<string, unknown> | null | undefined): [string, string][] {
+    return Object.entries(evidence ?? {}).map(([k, v]) => [
+      k,
+      typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v),
+    ]);
   }
 }

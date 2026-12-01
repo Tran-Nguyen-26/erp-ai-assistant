@@ -9,18 +9,26 @@ import { ProposalApiService } from '../../core/api/proposal-api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-error';
 import { ProposalResponse } from '../../core/models/violation.model';
+import { StatusLabelPipe } from '../../shared/format.pipes';
 
 @Component({
   selector: 'app-proposal-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    StatusLabelPipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   template: `
     <div class="page">
       <a routerLink="/approval" class="muted">← Danh sách</a>
       @if (p(); as p) {
         <h1>
           Đề xuất sửa — {{ p.entityNo ?? p.entityRef }}
-          <span class="chip INFO">{{ p.status }}</span>
+          <span class="chip INFO">{{ p.status | statusLabel }}</span>
         </h1>
         <div class="card">
           <h3>So sánh trước / sau</h3>

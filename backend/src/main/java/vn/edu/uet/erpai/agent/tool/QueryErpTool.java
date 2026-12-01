@@ -21,7 +21,7 @@ public class QueryErpTool implements AgentTool {
 
   @Override
   public String description() {
-    return "Liệt kê chứng từ trong ERP theo kỳ. Input: entityType (PURCHASE_INVOICE mặc định, SALES_INVOICE, PAYMENT), periodFrom, periodTo (yyyy-MM-dd, tối đa 12 tháng),"
+    return "Liệt kê chứng từ trong ERP theo kỳ. Input: entityType (PURCHASE_INVOICE = hóa đơn mua hàng (mặc định), SALES_INVOICE = hóa đơn bán hàng, PAYMENT = phiếu chi, RECEIPT = phiếu thu, BANK_DEBIT = giấy báo Nợ/ủy nhiệm chi, BANK_CREDIT = giấy báo Có, PURCHASE_RETURN = hàng mua trả lại, SALES_RETURN = hàng bán trả lại), periodFrom, periodTo (yyyy-MM-dd, tối đa 12 tháng),"
         + " limit (1-50, mặc định 20). Output: tổng số và danh sách (mã, số chứng từ, ngày, đối tượng, tổng tiền).";
   }
 

@@ -5,12 +5,25 @@ management:
     erp:
       enabled: false   # không có SQL Server trong chế độ demo
 app:
+  ai:
+    # Mô hình nhỏ cho bước chọn công cụ (app.ai.fast-model) KHÔNG bật ở demo: đo trên máy 16GB RAM không GPU,
+    # Ollama không giữ được cả 2 mô hình nên phải nạp lại mỗi lượt (chậm hơn), và qwen2.5:3b chọn sai loại
+    # chứng từ ("phiếu chi" → hóa đơn bán hàng). Chỉ bật trên máy đủ RAM, vd: fast-model: qwen2.5:3b
+    fast-model: ""
+  agent:
+    sse-timeout-ms: 600000   # 10 phút: chat nhiều bước trên CPU
+    max-tool-content: 2500   # kết quả công cụ ngắn hơn → LLM đọc prompt nhanh hơn (tổng số luôn ở dòng Tóm tắt)
+  eval:
+    rag-dataset: ../eval/datasets/rag-questions.demo.json   # câu hỏi cho tài liệu MẪU knowledge-demo/
   knowledge:
     dir: ../knowledge-demo   # tài liệu MẪU, không phải văn bản pháp luật (profile ingest nạp thư mục này)
   rag:
-    # Chưa chạy reranker trên máy demo: xếp hạng bằng điểm RRF chuẩn hóa (chất lượng thấp hơn).
+    # Chưa chạy reranker trên máy demo: xếp hạng bằng độ tương đồng vector bge-m3 (chất lượng thấp hơn rerank).
+    # Ngưỡng hiệu chỉnh trên bộ 11 câu mẫu (eval/datasets/rag-questions.demo.json): câu có đáp án 0,64–0,78,
+    # câu ngoài kho 0,35–0,50 → đặt ở giữa khoảng trống. Bộ nhỏ, do cùng người soạn tài liệu và câu hỏi nên
+    # lạc quan; với tài liệu thật phải hiệu chỉnh lại (hoặc dùng reranker).
     reranker-enabled: false
-    fallback-min-score: 0.5
+    fallback-min-score: 0.57
 spring:
   http:
     client:

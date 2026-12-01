@@ -81,7 +81,11 @@ public class AssistantController {
     }
   }
 
-  private static final long SSE_TIMEOUT_MS = 180_000L;
+  /**
+   * Giới hạn một luồng SSE; máy chạy LLM bằng CPU cần dài hơn (cấu hình app.agent.sse-timeout-ms).
+   */
+  @org.springframework.beans.factory.annotation.Value("${app.agent.sse-timeout-ms:180000}")
+  private long sseTimeoutMs = 180_000L;
 
   private final AgentSessionService sessions;
   private final ChatWorkflow workflow;
@@ -157,7 +161,7 @@ public class AssistantController {
   public SseEmitter send(@PathVariable UUID id, @Valid @RequestBody SendRequest req) {
     var user = SecurityUtils.currentUser();
     var turn = workflow.begin(user, id, req.content(), req.context());
-    var emitter = new SseEmitter(SSE_TIMEOUT_MS);
+    var emitter = new SseEmitter(sseTimeoutMs);
     var traceId = MDC.get("traceId");
     ChatEvents events =
         new ChatEvents() {

@@ -9,11 +9,19 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-error';
 import { KnowledgeDocumentResponse, RetrievalResult } from '../../core/models/admin.model';
+import { VnDatePipe } from '../../shared/format.pipes';
 
 @Component({
   selector: 'app-knowledge',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    VnDatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     <div class="page">
       <h1>Kho tri thức</h1>
@@ -66,7 +74,9 @@ import { KnowledgeDocumentResponse, RetrievalResult } from '../../core/models/ad
                 <strong>{{ d.docNumber ?? '—' }}</strong><br />{{ d.title }}
               </td>
               <td>{{ d.docType }}</td>
-              <td>{{ d.effectiveFrom ?? '…' }} → {{ d.effectiveTo ?? '…' }}</td>
+              <td class="nowrap">
+                {{ (d.effectiveFrom | vnDate) || '…' }} → {{ (d.effectiveTo | vnDate) || 'nay' }}
+              </td>
               <td>
                 {{ d.status }}
                 @if (d.errorMessage) {

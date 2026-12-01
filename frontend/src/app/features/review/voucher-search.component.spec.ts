@@ -57,12 +57,25 @@ describe('VoucherSearchComponent', () => {
     buttons.find((b) => b.textContent?.trim() === 'Tìm')!.click();
   }
 
-  it('shows an empty state before searching and issues no request', () => {
+  function flushInitial(
+    body = { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 },
+  ): void {
+    http.expectOne((r) => r.url === '/api/v1/erp/vouchers').flush(body);
+    fixture.detectChanges();
+  }
+
+  it('searches the last three months on open and shows an empty state', () => {
+    const req = http.expectOne((r) => r.url === '/api/v1/erp/vouchers');
+    const from = new Date(req.request.params.get('periodFrom')!);
+    const to = new Date(req.request.params.get('periodTo')!);
+    expect(Math.round((to.getTime() - from.getTime()) / 86_400_000)).toBe(89);
+    req.flush({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 });
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Không có chứng từ nào');
-    http.expectNone('/api/v1/erp/vouchers');
   });
 
   it('searches and shows violation counts only for vouchers that have them', () => {
+    flushInitial();
     clickSearch();
     const req = http.expectOne((r) => r.url === '/api/v1/erp/vouchers');
     expect(req.request.params.get('voucherType')).toBe('PURCHASE_INVOICE');
@@ -80,6 +93,7 @@ describe('VoucherSearchComponent', () => {
   });
 
   it('blocks a search with an inverted period', () => {
+    flushInitial();
     (fixture.componentInstance as unknown as { periodFrom: string }).periodFrom = '2026-12-31';
     (fixture.componentInstance as unknown as { periodTo: string }).periodTo = '2026-01-01';
     clickSearch();
@@ -89,6 +103,7 @@ describe('VoucherSearchComponent', () => {
   });
 
   it('shows the server error message when the search fails', () => {
+    flushInitial();
     clickSearch();
     http
       .expectOne((r) => r.url === '/api/v1/erp/vouchers')

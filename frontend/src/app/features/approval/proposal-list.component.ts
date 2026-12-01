@@ -11,11 +11,15 @@ import { ProposalApiService } from '../../core/api/proposal-api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/http-error';
 import { ProposalResponse } from '../../core/models/violation.model';
+import { StatusLabelPipe } from '../../shared/format.pipes';
+import { SeverityChipComponent } from '../../shared/severity-chip.component';
 
 @Component({
   selector: 'app-proposal-list',
   standalone: true,
   imports: [
+    SeverityChipComponent,
+    StatusLabelPipe,
     FormsModule,
     DatePipe,
     MatButtonModule,
@@ -32,7 +36,7 @@ import { ProposalResponse } from '../../core/models/violation.model';
           <mat-select [(ngModel)]="status" (selectionChange)="load()">
             <mat-option value="">Tất cả</mat-option>
             @for (s of ['PENDING', 'APPROVED', 'REJECTED', 'SUPERSEDED', 'EXPORTED']; track s) {
-              <mat-option [value]="s">{{ s }}</mat-option>
+              <mat-option [value]="s">{{ s | statusLabel }}</mat-option>
             }
           </mat-select></mat-form-field
         >
@@ -55,6 +59,7 @@ import { ProposalResponse } from '../../core/models/violation.model';
           <tr>
             <th></th>
             <th>Chứng từ</th>
+            <th>Quy tắc</th>
             <th>Thay đổi</th>
             <th>Nguồn</th>
             <th>Trạng thái</th>
@@ -69,7 +74,13 @@ import { ProposalResponse } from '../../core/models/violation.model';
                   <mat-checkbox [checked]="selected().has(p.id)" (change)="toggle(p.id)" />
                 }
               </td>
-              <td>{{ p.entityNo ?? p.entityRef }}</td>
+              <td class="nowrap">{{ p.entityNo ?? p.entityRef }}</td>
+              <td>
+                @if (p.violation.severity) {
+                  <app-severity-chip [severity]="p.violation.severity" />
+                }
+                <span class="muted rule">{{ p.violation.ruleId }}</span>
+              </td>
               <td>
                 @for (c of p.changes; track c.path) {
                   <div>
@@ -78,12 +89,12 @@ import { ProposalResponse } from '../../core/models/violation.model';
                 }
               </td>
               <td>{{ p.createdByType === 'AGENT' ? 'AI' : 'Thủ công' }}</td>
-              <td>{{ p.status }}</td>
+              <td class="nowrap">{{ p.status | statusLabel }}</td>
               <td>{{ p.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="muted">Không có đề xuất.</td>
+              <td colspan="7" class="muted">Không có đề xuất.</td>
             </tr>
           }
         </tbody>

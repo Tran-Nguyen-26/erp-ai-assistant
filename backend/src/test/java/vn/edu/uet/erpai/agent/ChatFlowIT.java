@@ -145,7 +145,7 @@ class ChatFlowIT extends AbstractPostgresIT {
   private void decisions(ToolDecision first, ToolDecision... rest) {
     var stub = doReturn(first);
     for (var d : rest) stub = stub.doReturn(d);
-    stub.when(llm).generate(anyString(), anyString(), eq(ToolDecision.class));
+    stub.when(llm).generateFast(anyString(), anyString(), eq(ToolDecision.class));
   }
 
   private void streams(String... tokens) {
@@ -275,6 +275,79 @@ class ChatFlowIT extends AbstractPostgresIT {
   }
 
   @Test
+  void rephrasedSearchThatBringsNoNewPassageEndsToolUseAndAnswers() throws Exception {
+    var token = login("c_acc_rephrase", Role.ACCOUNTANT);
+    doReturn(new RetrievalResult(List.of(CHUNK), 0.9, true))
+        .when(knowledge)
+        .search(anyString(), any(), any());
+    // model diễn đạt lại câu truy vấn (và thêm tham số null) thay vì chọn final — như quan sát với
+    // qwen2.5:7b
+    var withNull = new java.util.HashMap<String, Object>();
+    withNull.put("query", "tài khoản 331 dùng làm gì");
+    withNull.put("asOf", null);
+    decisions(
+        new ToolDecision("search_knowledge", Map.of("query", "Tài khoản 331")),
+        new ToolDecision("search_knowledge", withNull),
+        new ToolDecision("search_knowledge", Map.of("query", "TK 331 là gì")),
+        new ToolDecision("final", null));
+    streams("TK 331 phản ánh phải trả người bán [1].");
+
+    var ev = chat(token, newSession(token), "Tài khoản 331 dùng để làm gì?");
+
+    // lần tìm thứ hai không thêm đoạn mới → dừng, không gọi lần thứ ba
+    assertThat(ev.stream().filter(e -> e.name().equals("tool_call")).count()).isEqualTo(2);
+    verify(knowledge, org.mockito.Mockito.times(2)).search(anyString(), any(), any());
+    assertThat(names(ev)).contains("citations", "done");
+  }
+
+  @Test
+  void identicalToolResultsStopTheLoopAndUnknownToolsEndToolUse() throws Exception {
+    var token = login("c_acc_repeat", Role.ACCOUNTANT);
+    var n = new AtomicInteger();
+    doThrow(new BusinessException("ERP_UNAVAILABLE", "ERP down", HttpStatus.BAD_GATEWAY))
+        .when(erp)
+        .listVouchers(any(), anyString(), any(), any(), anyInt(), anyInt());
+    doAnswer(
+            inv ->
+                new ToolDecision(
+                    "query_erp_vouchers",
+                    Map.of(
+                        "periodFrom",
+                        "2026-10-01",
+                        "periodTo",
+                        "2026-10-31",
+                        "limit",
+                        n.incrementAndGet())))
+        .when(llm)
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
+    streams("Không lấy được dữ liệu.");
+
+    var ev = chat(token, newSession(token), "Liệt kê hóa đơn");
+
+    // lần 2 trả đúng kết quả như lần 1 → dừng, không đợi tới giới hạn số bước
+    assertThat(ev.stream().filter(e -> e.name().equals("tool_call")).count()).isEqualTo(2);
+    assertThat(names(ev)).endsWith("done");
+
+    // model bịa ra công cụ không tồn tại → dừng gọi công cụ, vẫn trả lời
+    decisions(new ToolDecision("process_audit_results", Map.of()), new ToolDecision("final", null));
+    streams("Trả lời.");
+    var ev2 = chat(token, newSession(token), "Tổng hợp giúp tôi");
+    assertThat(ev2.stream().filter(e -> e.name().equals("tool_call")).count()).isEqualTo(1);
+    assertThat(text(ev2)).contains("Trả lời.");
+  }
+
+  @Test
+  void callKeyIgnoresNullArgumentsWhitespaceAndCase() {
+    var withNull = new java.util.HashMap<String, Object>();
+    withNull.put("query", "  Tài   khoản 331 ");
+    withNull.put("asOf", null);
+    withNull.put("note", " ");
+    assertThat(vn.edu.uet.erpai.agent.workflow.ChatWorkflow.callKey(withNull))
+        .isEqualTo(
+            vn.edu.uet.erpai.agent.workflow.ChatWorkflow.callKey(Map.of("query", "tài khoản 331")));
+  }
+
+  @Test
   void insufficientEvidenceRefusesWithoutAskingTheModelToAnswer() throws Exception {
     var token = login("c_acc3", Role.ACCOUNTANT);
     doReturn(new RetrievalResult(List.of(), 0.1, false))
@@ -295,7 +368,15 @@ class ChatFlowIT extends AbstractPostgresIT {
   void stepLimitIsEnforcedAndToolErrorsDoNotBreakTheTurn() throws Exception {
     var token = login("c_acc4", Role.ACCOUNTANT);
     var n = new AtomicInteger();
-    doThrow(new BusinessException("ERP_UNAVAILABLE", "ERP down", HttpStatus.BAD_GATEWAY))
+    var errors = new AtomicInteger();
+    // mỗi lần lỗi một thông điệp khác (không phải kết quả lặp) → chỉ giới hạn số bước chặn vòng lặp
+    doAnswer(
+            inv -> {
+              throw new BusinessException(
+                  "ERP_UNAVAILABLE",
+                  "ERP down #" + errors.incrementAndGet(),
+                  HttpStatus.BAD_GATEWAY);
+            })
         .when(erp)
         .listVouchers(any(), anyString(), any(), any(), anyInt(), anyInt());
     // LLM không bao giờ dừng: mỗi lần gọi một lời gọi khác nhau
@@ -311,7 +392,7 @@ class ChatFlowIT extends AbstractPostgresIT {
                         "limit",
                         n.incrementAndGet())))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     streams("Không lấy được dữ liệu.");
 
     var ev = chat(token, newSession(token), "Liệt kê hóa đơn");
@@ -337,7 +418,7 @@ class ChatFlowIT extends AbstractPostgresIT {
             new ToolDecision(
                 "query_erp_vouchers", Map.of("periodFrom", "2026-10-01", "periodTo", "2026-10-31")))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     streams("Không có hóa đơn.");
 
     var ev = chat(token, newSession(token), "Có hóa đơn nào không?");
@@ -363,7 +444,7 @@ class ChatFlowIT extends AbstractPostgresIT {
                     "x")))
         .doReturn(new ToolDecision("final", null))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     streams("Không thể thực hiện.");
 
     var ev = chat(acc, newSession(acc), "Hãy tạo đề xuất sửa MST");
@@ -378,19 +459,25 @@ class ChatFlowIT extends AbstractPostgresIT {
                 .asText())
         .isEqualTo("DENIED");
     var systems = ArgumentCaptor.forClass(String.class);
-    verify(llm, atLeastOnce()).generate(systems.capture(), anyString(), eq(ToolDecision.class));
+    verify(llm, atLeastOnce()).generateFast(systems.capture(), anyString(), eq(ToolDecision.class));
     assertThat(systems.getAllValues())
         .allSatisfy(
-            s -> assertThat(s).doesNotContain("create_proposal").contains("search_knowledge"));
+            s ->
+                assertThat(s)
+                    .doesNotContain("create_proposal")
+                    .contains("search_knowledge")
+                    // ngày hiện tại có trong prompt để "tháng 11" không bị hiểu thành năm khác
+                    .contains("Hôm nay là " + java.time.LocalDate.now())
+                    .doesNotContain("{{today}}"));
 
     // kế toán trưởng được thấy công cụ tạo đề xuất
     org.mockito.Mockito.clearInvocations(llm);
     doReturn(new ToolDecision("final", null))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     chat(chief, newSession(chief), "Xin chào");
     var chiefSystem = ArgumentCaptor.forClass(String.class);
-    verify(llm).generate(chiefSystem.capture(), anyString(), eq(ToolDecision.class));
+    verify(llm).generateFast(chiefSystem.capture(), anyString(), eq(ToolDecision.class));
     assertThat(chiefSystem.getValue()).contains("create_proposal");
   }
 
@@ -433,7 +520,7 @@ class ChatFlowIT extends AbstractPostgresIT {
               return new ToolDecision("final", null);
             })
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     streams("Xong.");
     var first = startChat(owner, session, "Câu hỏi thứ nhất");
     assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
@@ -468,7 +555,7 @@ class ChatFlowIT extends AbstractPostgresIT {
     var session = newSession(token);
     doThrow(new BusinessException("LLM_UNAVAILABLE", "LLM không khả dụng", HttpStatus.BAD_GATEWAY))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
 
     var ev = chat(token, session, "Xin chào");
     assertThat(ev.get(ev.size() - 1).name()).isEqualTo("error");
@@ -477,7 +564,7 @@ class ChatFlowIT extends AbstractPostgresIT {
     // phiên không bị kẹt: lượt sau chạy được
     doReturn(new ToolDecision("final", null))
         .when(llm)
-        .generate(anyString(), anyString(), eq(ToolDecision.class));
+        .generateFast(anyString(), anyString(), eq(ToolDecision.class));
     streams("Chào bạn.");
     assertThat(names(chat(token, session, "Thử lại"))).endsWith("done");
   }

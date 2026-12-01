@@ -21,14 +21,12 @@ public class GetErpVoucherTool implements AgentTool {
 
   @Override
   public String description() {
-    return "Lấy chi tiết một chứng từ. Input: voucherRef (khóa chứng từ), entityType (PURCHASE_INVOICE mặc định, SALES_INVOICE, PAYMENT). Output: thông tin chứng từ, đối tượng, hóa đơn và các dòng.";
+    return "Lấy chi tiết một chứng từ. Input: voucherRef (số chứng từ như MH00014, hoặc mã GUID), entityType tùy chọn, tự dò nếu không biết (PURCHASE_INVOICE = hóa đơn mua hàng (mặc định), SALES_INVOICE = hóa đơn bán hàng, PAYMENT = phiếu chi, RECEIPT = phiếu thu, BANK_DEBIT = giấy báo Nợ/ủy nhiệm chi, BANK_CREDIT = giấy báo Có, PURCHASE_RETURN = hàng mua trả lại, SALES_RETURN = hàng bán trả lại). Output: thông tin chứng từ, đối tượng, hóa đơn và các dòng.";
   }
 
   @Override
   public ToolResult execute(CurrentUser user, Map<String, Object> args) {
-    var v =
-        erp.getVoucher(
-            ToolArgs.entityType(args), user.companyId(), ToolArgs.string(args, "voucherRef", true));
+    var v = ToolArgs.voucher(erp, user.companyId(), args, "voucherRef");
     var sb = new StringBuilder();
     sb.append("Chứng từ ")
         .append(v.voucherNo())
