@@ -1141,5 +1141,7 @@ Phần này ghi các điểm triển khai **khác hoặc vượt** so với thi�
 - `GET /erp/vouchers?hasViolations=true`: `q` lọc ở phía vi phạm (đúng tổng số/phân trang), kết hợp với `partnerTaxCode` trả 422; mỗi chứng từ được tải riêng từ ERP nên nên tải theo lô khi số lượng lớn.
 - Kiểm tra giả định dữ liệu ERP: `docs/erp-verification.md`.
 
+- Chế độ DEMO (profile `demo`): `erp.demo.DemoErpQueryService` thay ERP bằng dữ liệu tổng hợp trong bộ nhớ (giả lập cả truy vấn rule hóa đơn trùng/đơn giá bất thường), tri thức mẫu `knowledge-demo/`, xếp hạng RRF khi không có reranker (`app.rag.reranker-enabled=false`), timeout LLM 5 phút. Script `scripts/run-local.sh` / `stop-local.sh`. Đo trên máy dev không GPU: `qwen2.5:7b` đọc prompt ~20 token/s, sinh ~5 token/s; giải thích một vi phạm 1–2 phút.
+
 ### 13.9. Chưa làm
 Chạy với SQL Server/Ollama/reranker thật (chưa có môi trường), runner RAG trên mô hình thật và đo tỷ lệ đề xuất qua kiểm chứng, rule `XDOC_NEGATIVE_STOCK`, Langfuse/OTel, giảm giá bán hàng (TypeID 340–345 chưa xác định bảng).

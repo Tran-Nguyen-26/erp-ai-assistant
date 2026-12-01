@@ -13,14 +13,18 @@ condition: >
   or
   (!#isBlank(#item.creditAccount) and #allAccounts.contains(#item.creditAccount)
    and !#detailAccounts.contains(#item.creditAccount))
+# Thông điệp chỉ nêu ĐÚNG tài khoản tổng hợp bị dùng (vế Nợ hay Có) để AI giải thích không suy diễn sai
+# rằng cả hai tài khoản đều sai.
 message: >
-  Dòng {{item.lineNo}}: hạch toán vào tài khoản có tài khoản con (Nợ {{item.debitAccount}} / Có
-  {{item.creditAccount}}); cần dùng tài khoản chi tiết
+  Dòng {{item.lineNo}}: hạch toán vào tài khoản tổng hợp {{account}} ở vế {{side}} (tài khoản này đã có
+  tài khoản con); cần dùng tài khoản chi tiết
 evidence:
   lineNo: "#item.lineNo"
+  account: "(#allAccounts.contains(#item.debitAccount) and !#detailAccounts.contains(#item.debitAccount)) ? #item.debitAccount : #item.creditAccount"
+  side: "(#allAccounts.contains(#item.debitAccount) and !#detailAccounts.contains(#item.debitAccount)) ? 'Nợ' : 'Có'"
   debitAccount: "#item.debitAccount"
   creditAccount: "#item.creditAccount"
 legalRefs: ["Chế độ kế toán doanh nghiệp"]
 ragQuery: "nguyên tắc hạch toán vào tài khoản chi tiết"
 enabled: true
-version: 1
+version: 2

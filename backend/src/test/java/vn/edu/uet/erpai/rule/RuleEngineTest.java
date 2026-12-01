@@ -233,8 +233,23 @@ class RuleEngineTest {
                 line(2, "1000", "10", "100")));
     var r = evalWithChart("DOC_ACCOUNT_NOT_DETAIL", summary, CHART);
     assertThat(r).hasSize(1);
-    assertThat(r.get(0).message()).contains("Dòng 1").contains("156");
+    // chỉ nêu đúng tài khoản tổng hợp và vế sai; không nhắc 331 (hợp lệ) để AI không suy diễn nhầm
+    assertThat(r.get(0).message())
+        .contains("Dòng 1")
+        .contains("156")
+        .contains("vế Nợ")
+        .doesNotContain("331");
+    assertThat(r.get(0).evidence()).containsEntry("account", "156").containsEntry("side", "Nợ");
     assertThat(r.get(0).evidenceKey()).isEqualTo("1");
+
+    var creditSide =
+        voucher(
+            "MH1",
+            "0101234567",
+            List.of(withAccounts(line(1, "1000", "10", "100"), "1561", "156")));
+    var c = evalWithChart("DOC_ACCOUNT_NOT_DETAIL", creditSide, CHART);
+    assertThat(c).hasSize(1);
+    assertThat(c.get(0).message()).contains("156").contains("vế Có").doesNotContain("1561");
   }
 
   @Test

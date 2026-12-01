@@ -136,6 +136,24 @@ Chi tiết cấu trúc thư mục: xem [`CLAUDE.md`](CLAUDE.md#3-cấu-trúc-th�
 
 ## 6. Hướng dẫn cài đặt (Setup Guide)
 
+### 6.0. Chạy thử nhanh ở chế độ DEMO (không cần ERP thật)
+
+```bash
+ollama pull qwen2.5:7b && ollama pull bge-m3   # một lần (Ollama cài trên máy)
+scripts/run-local.sh                           # Postgres + RabbitMQ + backend (dev,demo,ingest) + frontend
+scripts/stop-local.sh                          # dừng, giữ dữ liệu
+```
+
+- Giao diện http://127.0.0.1:4200 · tài khoản `accountant/accountant@123`, `chief/chief@123`, `admin/admin@123`.
+- **ERP giả lập** (`DemoErpQueryService`, profile `demo`): ~230 chứng từ TỔNG HỢP của 8 loại trong 90 ngày gần nhất,
+  khoảng 1/4 có lỗi cài sẵn (MST sai, thiếu số chứng từ, ngày tương lai, tài khoản tổng hợp, tài khoản ngoài danh mục,
+  hóa đơn trùng, đơn giá bất thường). Không phải dữ liệu công ty.
+- **Tri thức mẫu** `knowledge-demo/` (tự soạn, KHÔNG phải văn bản pháp luật) được nạp tự động.
+- **Không cần reranker**: chế độ demo xếp hạng bằng điểm RRF chuẩn hóa (chất lượng thấp hơn; môi trường thật bắt buộc reranker).
+- LLM chạy CPU nên chậm: một lần giải thích vi phạm mất khoảng 1–2 phút (đã nâng timeout lên 5 phút trong `application-demo.yml`).
+- Nếu cổng 5672 đã bị dịch vụ khác dùng, script tự chuyển RabbitMQ của dự án sang 5673. Log: `.run/backend.log`, `.run/frontend.log`.
+
+
 ### 6.1. Yêu cầu hệ thống
 
 | Thành phần | Phiên bản / Yêu cầu |

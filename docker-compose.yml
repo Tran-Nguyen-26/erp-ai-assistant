@@ -33,10 +33,14 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
+    # chạy bằng user rabbitmq + volume riêng: tránh lỗi eacces khi đọc .erlang.cookie trên một số máy
+    user: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-erpai}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-erpai_dev}
-    ports: ["5672:5672", "15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    # cổng host cấu hình được khi 5672 đã bị dịch vụ khác dùng (vd RABBITMQ_PORT=5673)
+    ports: ["127.0.0.1:${RABBITMQ_PORT:-5672}:5672", "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 15s
@@ -84,6 +88,7 @@ services:
     ports: ["4200:80"]
 
 volumes:
+  rabbitmq-data:
   pgdata:
   ollama-models:
   hf-cache:

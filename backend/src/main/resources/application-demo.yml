@@ -1,0 +1,18 @@
+# Chế độ DEMO: ERP thay bằng dữ liệu tổng hợp trong bộ nhớ (DemoErpQueryService). KHÔNG dùng cho môi trường thật.
+# Chạy cùng dev: ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,demo
+management:
+  health:
+    erp:
+      enabled: false   # không có SQL Server trong chế độ demo
+app:
+  knowledge:
+    dir: ../knowledge-demo   # tài liệu MẪU, không phải văn bản pháp luật (profile ingest nạp thư mục này)
+  rag:
+    # Chưa chạy reranker trên máy demo: xếp hạng bằng điểm RRF chuẩn hóa (chất lượng thấp hơn).
+    reranker-enabled: false
+    fallback-min-score: 0.5
+spring:
+  http:
+    client:
+      # LLM chạy CPU trên máy demo chậm (đo được ~5 token/s sinh, ~20 token/s đọc prompt): giải thích mất 2-3 phút
+      read-timeout: 300s

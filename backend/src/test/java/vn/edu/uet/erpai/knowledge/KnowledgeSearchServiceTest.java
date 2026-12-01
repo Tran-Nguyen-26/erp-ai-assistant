@@ -59,4 +59,40 @@ class KnowledgeSearchServiceTest {
     assertThat(service.search("q", null, null).sufficient()).isFalse();
     org.mockito.Mockito.verifyNoInteractions(reranker);
   }
+
+  @Test
+  void withoutRerankerTheNormalisedRrfScoreIsUsedAndTheRerankerIsNeverCalled() {
+    var fallback =
+        new KnowledgeSearchService(
+            retriever,
+            reranker,
+            props,
+            vn.edu.uet.erpai.common.metrics.AppMetrics.noop(),
+            false,
+            0.5);
+    double max = 2.0 / 61;
+    var top =
+        new RetrievedChunk(
+            UUID.randomUUID(), UUID.randomUUID(), "TT01", "t", "Điều 1", "a", null, max, null);
+    var oneList =
+        new RetrievedChunk(
+            UUID.randomUUID(), UUID.randomUUID(), "TT01", "t", "Điều 2", "b", null, 1.0 / 61, null);
+    var weak =
+        new RetrievedChunk(
+            UUID.randomUUID(), UUID.randomUUID(), "TT01", "t", "Điều 3", "c", null, 1.0 / 90, null);
+    when(retriever.retrieve(any(), any())).thenReturn(List.of(weak, oneList, top));
+
+    var result = fallback.search("q", null, null);
+
+    assertThat(result.chunks())
+        .extracting(RetrievedChunk::headingPath)
+        .containsExactly("Điều 1", "Điều 2");
+    assertThat(result.maxScore()).isEqualTo(1.0);
+    assertThat(result.sufficient()).isTrue();
+    org.mockito.Mockito.verifyNoInteractions(reranker);
+
+    when(retriever.retrieve(any(), any())).thenReturn(List.of(weak));
+    assertThat(fallback.search("q", null, null).sufficient())
+        .isFalse(); // dưới ngưỡng → không đủ căn cứ
+  }
 }

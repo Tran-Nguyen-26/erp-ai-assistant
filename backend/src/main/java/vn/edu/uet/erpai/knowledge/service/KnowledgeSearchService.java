@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import vn.edu.uet.erpai.common.metrics.AppMetrics;
 import vn.edu.uet.erpai.knowledge.retrieval.HybridRetriever;
@@ -30,14 +31,43 @@ public class KnowledgeSearchService {
     this(retriever, reranker, props, AppMetrics.noop());
   }
 
-  @Autowired
   public KnowledgeSearchService(
       HybridRetriever retriever, RerankerClient reranker, RagProperties props, AppMetrics metrics) {
+    this(retriever, reranker, props, metrics, true, 0.5);
+  }
+
+  /**
+   * @param rerankerEnabled false CHỈ dùng cho chế độ demo khi chưa chạy reranker: xếp hạng bằng
+   *     điểm RRF chuẩn hóa về [0,1] (1 = đứng đầu cả tìm kiếm vector lẫn từ khóa) và so với {@code
+   *     fallbackMinScore}. Chất lượng thấp hơn rerank; môi trường thật luôn bật reranker.
+   */
+  @Autowired
+  public KnowledgeSearchService(
+      HybridRetriever retriever,
+      RerankerClient reranker,
+      RagProperties props,
+      AppMetrics metrics,
+      @Value("${app.rag.reranker-enabled:true}") boolean rerankerEnabled,
+      @Value("${app.rag.fallback-min-score:0.5}") double fallbackMinScore) {
     this.retriever = retriever;
     this.reranker = reranker;
     this.props = props;
     this.metrics = metrics;
+    this.rerankerEnabled = rerankerEnabled;
+    this.fallbackMinScore = fallbackMinScore;
+    if (!rerankerEnabled) {
+      log.warn("Reranker TẮT (chế độ demo): xếp hạng tri thức bằng điểm RRF, chất lượng thấp hơn");
+    }
   }
+
+  /** Điểm RRF lớn nhất có thể (hạng 1 ở cả hai danh sách, k = 60 như trong HybridRetriever). */
+  private static final double MAX_RRF = 2.0 / 61;
+
+  private static final org.slf4j.Logger log =
+      org.slf4j.LoggerFactory.getLogger(KnowledgeSearchService.class);
+
+  private final boolean rerankerEnabled;
+  private final double fallbackMinScore;
 
   public RetrievalResult search(String query, LocalDate asOf, Integer topK) {
     return metrics.time("rag.retrieval", () -> doSearch(query, asOf, topK));
@@ -48,7 +78,11 @@ public class KnowledgeSearchService {
     if (candidates.isEmpty()) {
       return new RetrievalResult(List.of(), 0.0, false);
     }
-    var scores = reranker.rerank(query, candidates.stream().map(RetrievedChunk::content).toList());
+    var scores =
+        rerankerEnabled
+            ? reranker.rerank(query, candidates.stream().map(RetrievedChunk::content).toList())
+            : candidates.stream().mapToDouble(c -> Math.min(1.0, c.rrfScore() / MAX_RRF)).toArray();
+    double minScore = rerankerEnabled ? props.minScore() : fallbackMinScore;
     int limit = Math.min(topK == null ? props.topK() : topK, props.topK());
     var ranked =
         IntStream.range(0, candidates.size())
@@ -56,8 +90,7 @@ public class KnowledgeSearchService {
             .sorted(Comparator.comparing(RetrievedChunk::rerankScore).reversed())
             .toList();
     double max = ranked.get(0).rerankScore();
-    var kept =
-        ranked.stream().filter(c -> c.rerankScore() >= props.minScore()).limit(limit).toList();
+    var kept = ranked.stream().filter(c -> c.rerankScore() >= minScore).limit(limit).toList();
     return new RetrievalResult(kept, max, !kept.isEmpty());
   }
 }

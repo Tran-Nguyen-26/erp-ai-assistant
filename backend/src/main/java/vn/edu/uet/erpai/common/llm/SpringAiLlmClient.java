@@ -12,6 +12,9 @@ import vn.edu.uet.erpai.common.metrics.AppMetrics;
 @Component
 public class SpringAiLlmClient implements LlmClient {
 
+  private static final org.slf4j.Logger log =
+      org.slf4j.LoggerFactory.getLogger(SpringAiLlmClient.class);
+
   private final ChatClient chat;
   private final String modelName;
   private final String visionModel;
@@ -38,12 +41,14 @@ public class SpringAiLlmClient implements LlmClient {
     try {
       return chat.prompt().system(systemPrompt).user(userPrompt).call().entity(outputType);
     } catch (ResourceAccessException e) {
+      log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       boolean timeout = e.getCause() instanceof java.net.SocketTimeoutException;
       throw new BusinessException(
           timeout ? "LLM_TIMEOUT" : "LLM_UNAVAILABLE",
           timeout ? "LLM không phản hồi kịp" : "LLM không khả dụng",
           timeout ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.BAD_GATEWAY);
     } catch (RuntimeException e) {
+      log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       throw new BusinessException(
           "LLM_UNAVAILABLE", "LLM lỗi hoặc trả về sai định dạng", HttpStatus.BAD_GATEWAY);
     }
@@ -69,9 +74,11 @@ public class SpringAiLlmClient implements LlmClient {
           .call()
           .entity(outputType);
     } catch (ResourceAccessException e) {
+      log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       throw new BusinessException(
           "LLM_UNAVAILABLE", "Mô hình vision không khả dụng", HttpStatus.BAD_GATEWAY);
     } catch (RuntimeException e) {
+      log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       if (e instanceof BusinessException) {
         throw e;
       }
@@ -91,6 +98,7 @@ public class SpringAiLlmClient implements LlmClient {
           .toIterable()
           .forEach(onToken);
     } catch (RuntimeException e) {
+      log.warn("Gọi LLM thất bại ({}): {}", modelName, e.toString());
       if (e instanceof BusinessException) {
         throw e;
       }
