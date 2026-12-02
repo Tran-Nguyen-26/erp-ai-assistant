@@ -15,4 +15,4 @@ for name in frontend backend; do
   fi
 done
 cd "$ROOT"
-RABBITMQ_PORT="$(cat "$RUN/rabbitmq.port" 2>/dev/null || echo 5672)" docker compose stop postgres rabbitmq
+RABBITMQ_PORT="$(cat "$RUN/rabbitmq.port" 2>/dev/null || echo 5672)" docker compose stop postgres rabbitmq reranker

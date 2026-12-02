@@ -26,8 +26,9 @@ services:
       retries: 10
 
   reranker:
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
-    command: ["--model-id", "BAAI/bge-reranker-v2-m3"]
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    # lô nhỏ để khởi động nóng/chạy trên CPU không hết RAM (model ~2,3GB); RAG chỉ gửi tối đa app.rag.candidates=20 đoạn
+    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--max-batch-tokens", "4096", "--auto-truncate", "--max-client-batch-size", "32"]
     ports: ["8081:80"]
     volumes: [hf-cache:/data]
 

@@ -2,6 +2,7 @@
 # Chạy toàn bộ ứng dụng trên máy ở CHẾ ĐỘ DEMO: ERP giả lập (dữ liệu tổng hợp), tri thức mẫu, không cần reranker.
 # Cần: Docker, JDK 21, Node 20+, Ollama đang chạy với qwen2.5:7b và bge-m3.
 # Dừng: scripts/stop-local.sh       Log: .run/backend.log, .run/frontend.log
+# Tùy chọn: WITH_RERANKER=1 scripts/run-local.sh  → dùng reranker thật thay cho độ tương đồng vector
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="$ROOT/.run"
@@ -38,7 +39,10 @@ if port_busy "$RABBITMQ_PORT" && ! docker compose ps rabbitmq --format '{{.Statu
   echo "Cổng 5672 đang bận bởi dịch vụ khác → RabbitMQ của dự án dùng cổng $RABBITMQ_PORT"
 fi
 echo "$RABBITMQ_PORT" > "$RUN/rabbitmq.port"
-docker compose up -d postgres rabbitmq
+# WITH_RERANKER=1: chạy thêm reranker thật (cần ~3GB RAM; truy xuất chậm hơn ~8 giây trên CPU nhưng chính xác hơn)
+SERVICES="postgres rabbitmq"
+if [ "${WITH_RERANKER:-0}" = "1" ]; then SERVICES="$SERVICES reranker"; export APP_RAG_RERANKER_ENABLED=true; fi
+docker compose up -d $SERVICES
 echo -n "Chờ Postgres và RabbitMQ"
 for _ in $(seq 1 60); do
   if docker compose ps postgres --format '{{.Status}}' | grep -q healthy \
