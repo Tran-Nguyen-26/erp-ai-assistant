@@ -16,6 +16,9 @@ services:
       retries: 10
 
   ollama:
+    # Chỉ cần khi máy CHƯA có Ollama: docker compose --profile app --profile ollama up -d --build
+    # (rồi đặt OLLAMA_BASE_URL=http://ollama:11434). Nếu đã cài Ollama trên máy thì bỏ qua service này.
+    profiles: [ollama]
     image: ollama/ollama
     ports: ["11434:11434"]
     volumes: [ollama-models:/root/.ollama]
@@ -68,27 +71,41 @@ services:
       NEXTAUTH_SECRET: dev-only-change-me
       SALT: dev-only-change-me
 
+  # ---- Đóng gói ứng dụng: docker compose --profile app up -d --build  (xem README mục "Đóng gói bằng Docker") ----
+  # Mặc định chạy CHẾ ĐỘ DEMO (ERP giả lập, tri thức mẫu). Môi trường thật: SPRING_PROFILES_ACTIVE=prod + biến ERP_* trong .env
   backend:
     profiles: [app]
     build: ./backend
     depends_on:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev,demo,ingest}
       APP_DB_HOST: postgres
+      APP_DB_PORT: "5432"
       RABBITMQ_HOST: rabbitmq
-      OLLAMA_BASE_URL: http://ollama:11434
+      RABBITMQ_PORT: "5672"
+      # Ollama cài trên máy chủ (cần OLLAMA_HOST=0.0.0.0 để container gọi được); dùng container: đặt http://ollama:11434
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       RERANKER_BASE_URL: http://reranker:80
-    ports: ["8080:8080"]
+      APP_KNOWLEDGE_DIR: /knowledge-demo
+    volumes:
+      - ./knowledge-demo:/knowledge-demo:ro
+      - uploads:/app/data/uploads
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8080:8080"]
 
   frontend:
     profiles: [app]
     build: ./frontend
     depends_on: [backend]
-    ports: ["4200:80"]
+    ports: ["127.0.0.1:4200:80"]
 
 volumes:
+  uploads:
   rabbitmq-data:
   pgdata:
   ollama-models:
