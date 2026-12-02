@@ -13,6 +13,10 @@ spring:
       chat:
         options:
           model: ${AI_CHAT_MODEL:qwen2.5:7b}
+          # KHÔNG đặt keep-alive ở đây: Spring AI 1.0 gửi dạng ISO "PT30M" và Ollama trả 400.
+          # Giữ mô hình trong RAM bằng biến môi trường phía Ollama: OLLAMA_KEEP_ALIVE=30m
+          temperature: 0.2     # ổn định hơn, ít lan man
+          num-predict: 1200    # trần độ dài đầu ra (JSON giải thích thực tế < 600 token)
       embedding:
         options:
           model: ${AI_EMBEDDING_MODEL:bge-m3}

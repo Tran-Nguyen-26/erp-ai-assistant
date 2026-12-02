@@ -84,7 +84,8 @@ public class KnowledgeSearchService {
     return metrics.time("rag.retrieval", () -> doSearch(query, asOf, topK));
   }
 
-  private RetrievalResult doSearch(String query, LocalDate asOf, Integer topK) {
+  private RetrievalResult doSearch(String rawQuery, LocalDate asOf, Integer topK) {
+    var query = QueryExpander.expand(rawQuery);
     var candidates = retriever.retrieve(query, asOf == null ? LocalDate.now() : asOf);
     if (candidates.isEmpty()) {
       return new RetrievalResult(List.of(), 0.0, false);

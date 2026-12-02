@@ -27,6 +27,7 @@ import vn.edu.uet.erpai.agent.tool.ToolResult;
 import vn.edu.uet.erpai.audit.service.ActorType;
 import vn.edu.uet.erpai.audit.service.AuditEvent;
 import vn.edu.uet.erpai.common.exception.BusinessException;
+import vn.edu.uet.erpai.common.llm.AnswerGrounding;
 import vn.edu.uet.erpai.common.llm.LlmClient;
 import vn.edu.uet.erpai.common.llm.PromptSafety;
 import vn.edu.uet.erpai.common.pii.PiiMaskingService;
@@ -333,6 +334,7 @@ public class ChatWorkflow {
   private String generateAnswer(
       Turn turn, List<AgentMessage> history, TurnState st, ChatEvents out) {
     var user = prompt(turn, history, st, false);
+    final var promptForCheck = user; // bản chưa che: câu trả lời cũng đã khôi phục
     PiiMaskingService.Masked masked = null;
     if (!"ollama".equalsIgnoreCase(provider)) {
       masked = masking.mask(user, st.sensitive); // nguyên tắc #3: LLM cloud chỉ nhận dữ liệu đã che
@@ -356,6 +358,12 @@ public class ChatWorkflow {
         out.send(
             "token", Map.of("text", restored.substring(i, Math.min(restored.length(), i + 40))));
       }
+    }
+    var ungrounded = AnswerGrounding.ungroundedNumbers(buffer.toString(), promptForCheck);
+    if (!ungrounded.isEmpty() && !buffer.toString().equals(NO_EVIDENCE_ANSWER)) {
+      var warning = AnswerGrounding.warning(ungrounded);
+      buffer.append(warning);
+      out.send("token", Map.of("text", warning));
     }
     return buffer.toString();
   }

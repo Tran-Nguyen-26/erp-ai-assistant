@@ -131,6 +131,15 @@ public class SpringAiLlmClient implements LlmClient {
   }
 
   @Override
+  public void warmUp() {
+    chat.prompt()
+        .user("ok")
+        .options(org.springframework.ai.chat.prompt.ChatOptions.builder().maxTokens(1).build())
+        .call()
+        .content();
+  }
+
+  @Override
   public String modelName() {
     return modelName;
   }

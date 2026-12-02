@@ -23,5 +23,8 @@ public interface LlmClient {
   /** Sinh văn bản dạng stream; mỗi đoạn token được trả qua {@code onToken}. */
   void stream(String systemPrompt, String userPrompt, java.util.function.Consumer<String> onToken);
 
+  /** Gọi một yêu cầu rất ngắn để nạp mô hình vào RAM (lần gọi thật đầu tiên không phải chờ nạp). */
+  default void warmUp() {}
+
   String modelName();
 }

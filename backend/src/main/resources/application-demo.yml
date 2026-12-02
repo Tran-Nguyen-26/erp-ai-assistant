@@ -3,6 +3,7 @@
 # Health: không có SQL Server → bỏ "erpDb" (@Profile("!demo")) và "db" chỉ kiểm tra DB ứng dụng (DemoHealthConfig).
 app:
   ai:
+    warmup: true   # nạp sẵn mô hình lúc khởi động để câu hỏi đầu tiên không phải chờ
     # Mô hình nhỏ cho bước chọn công cụ (app.ai.fast-model) KHÔNG bật ở demo: đo trên máy 16GB RAM không GPU,
     # Ollama không giữ được cả 2 mô hình nên phải nạp lại mỗi lượt (chậm hơn), và qwen2.5:3b chọn sai loại
     # chứng từ ("phiếu chi" → hóa đơn bán hàng). Chỉ bật trên máy đủ RAM, vd: fast-model: qwen2.5:3b

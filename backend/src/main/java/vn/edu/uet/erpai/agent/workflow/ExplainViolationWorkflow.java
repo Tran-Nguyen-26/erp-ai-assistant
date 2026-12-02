@@ -22,6 +22,7 @@ import vn.edu.uet.erpai.agent.repository.ViolationExplanationRepository;
 import vn.edu.uet.erpai.audit.service.ActorType;
 import vn.edu.uet.erpai.audit.service.AuditEvent;
 import vn.edu.uet.erpai.common.exception.BusinessException;
+import vn.edu.uet.erpai.common.llm.AnswerGrounding;
 import vn.edu.uet.erpai.common.llm.LlmClient;
 import vn.edu.uet.erpai.common.llm.PromptSafety;
 import vn.edu.uet.erpai.common.pii.PiiMaskingService;
@@ -45,6 +46,7 @@ import vn.edu.uet.erpai.rule.service.ViolationService;
 @Service
 public class ExplainViolationWorkflow {
 
+  private static final int MAX_PASSAGE_CHARS = 1500;
   static final String PROMPT_RESOURCE = "prompts/agent-explain-violation.st";
 
   private final ViolationService violations;
@@ -223,6 +225,14 @@ public class ExplainViolationWorkflow {
 
     var summary = unmask(masked, out.summary());
     var explanation = unmask(masked, out.explanation());
+    // kiểm tra sau sinh: số tiền/mã trong câu trả lời phải có trong dữ liệu đã đưa cho LLM
+    var ungrounded =
+        AnswerGrounding.ungroundedNumbers(
+            (summary == null ? "" : summary) + "\n" + (explanation == null ? "" : explanation),
+            user);
+    if (!ungrounded.isEmpty()) {
+      explanation = (explanation == null ? "" : explanation) + AnswerGrounding.warning(ungrounded);
+    }
     var valid = validCitations(out.citations(), passages);
     int claimed = out.citations() == null ? 0 : out.citations().size();
 
@@ -231,8 +241,9 @@ public class ExplainViolationWorkflow {
     if (valid.isEmpty()) {
       status = SupportStatus.UNSUPPORTED;
       confidence = Math.min(confidence, 0.3);
-    } else if (valid.size() < claimed) {
+    } else if (valid.size() < claimed || !ungrounded.isEmpty()) {
       status = SupportStatus.PARTIAL;
+      if (!ungrounded.isEmpty()) confidence = Math.min(confidence, 0.5);
     } else {
       status = SupportStatus.SUPPORTED;
     }
@@ -353,7 +364,7 @@ public class ExplainViolationWorkflow {
           .append(" — ")
           .append(PromptSafety.data(p.headingPath()))
           .append(":\n")
-          .append(PromptSafety.data(p.content()))
+          .append(PromptSafety.data(cutPassage(p.content())))
           .append("\n\n");
     }
     sb.append("</passages>\nHãy giải thích sai lệch trên theo đúng định dạng yêu cầu.");
@@ -400,6 +411,13 @@ public class ExplainViolationWorkflow {
             e.getCreatedAt()),
         proposal,
         proposalSkippedReason);
+  }
+
+  /** Giới hạn độ dài mỗi đoạn đưa vào prompt: prompt ngắn → LLM trên CPU đọc nhanh hơn. */
+  private static String cutPassage(String s) {
+    return s == null || s.length() <= MAX_PASSAGE_CHARS
+        ? s
+        : s.substring(0, MAX_PASSAGE_CHARS) + "…";
   }
 
   private static String unmask(PiiMaskingService.Masked masked, String text) {
