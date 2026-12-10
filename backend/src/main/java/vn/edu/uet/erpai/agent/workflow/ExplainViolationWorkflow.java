@@ -160,6 +160,8 @@ public class ExplainViolationWorkflow {
           || fix.changes() == null
           || fix.changes().isEmpty()) {
         skipped = "NO_SUGGESTION";
+      } else if (fix.changes().stream().anyMatch(c -> !isGroundedValue(voucher, c))) {
+        skipped = "VALUE_NOT_GROUNDED"; // LLM không được tự đặt ra số chứng từ, MST, ngày, tên
       } else {
         try {
           proposal =
@@ -183,6 +185,30 @@ public class ExplainViolationWorkflow {
       }
     }
     return respond(violationId, saved, false, proposal, skipped);
+  }
+
+  /**
+   * Trường định danh không thể suy ra bằng lý luận: AI chỉ được đề xuất khi giá trị mới trùng đúng
+   * một trường có cấu trúc của hóa đơn gốc. Kiểm chứng bằng rule không đủ, vì rule chỉ xét định
+   * dạng (ví dụ "có số chứng từ") nên giá trị bịa vẫn qua. Không dựa vào văn bản tự do như diễn
+   * giải (dữ liệu không tin cậy).
+   */
+  static boolean isGroundedValue(ErpVoucher voucher, ExplanationOutput.FixChange change) {
+    var invoice = voucher.invoice();
+    String path = change.path() == null ? "" : change.path();
+    return switch (path) {
+      case "voucherNo" -> false;
+      case "partner.taxCode" -> invoice != null && same(change.to(), invoice.sellerTaxCode());
+      case "partner.name" -> invoice != null && same(change.to(), invoice.sellerName());
+      case "voucherDate" -> invoice != null && same(change.to(), invoice.invoiceDate());
+      default -> true;
+    };
+  }
+
+  private static boolean same(Object proposed, Object source) {
+    return proposed != null
+        && source != null
+        && String.valueOf(proposed).strip().equals(String.valueOf(source).strip());
   }
 
   // ---------- các bước ----------

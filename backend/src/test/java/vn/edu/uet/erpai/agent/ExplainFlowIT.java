@@ -128,7 +128,18 @@ class ExplainFlowIT extends AbstractPostgresIT {
                 BigDecimal.ZERO,
                 true,
                 List.of(),
-                null));
+                new vn.edu.uet.erpai.erp.model.ErpInvoice(
+                    "1",
+                    "C26T",
+                    "0000077",
+                    LocalDate.of(2026, 10, 15),
+                    "0101234567",
+                    "Công ty Alpha",
+                    BigDecimal.TEN,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.TEN,
+                    "CASH")));
     when(llm.modelName()).thenReturn("fake-llm");
 
     var check =
@@ -193,7 +204,7 @@ class ExplainFlowIT extends AbstractPostgresIT {
         .isTrue();
     verify(llm, times(1)).generate(anyString(), anyString(), eq(ExplanationOutput.class));
 
-    // 2b) LLM gợi ý sửa sai (MST vẫn sai) → không tạo đề xuất, nêu lý do
+    // 2b) LLM gợi ý sửa không giải quyết lỗi (MST vẫn sai) → không tạo đề xuất, nêu lý do
     when(llm.generate(anyString(), anyString(), eq(ExplanationOutput.class)))
         .thenReturn(
             new ExplanationOutput(
@@ -202,10 +213,24 @@ class ExplainFlowIT extends AbstractPostgresIT {
                 List.of(new CitationOut(1, "Mã số thuế gồm mười chữ số")),
                 0.9,
                 new ExplanationOutput.SuggestedFix(
-                    List.of(new ExplanationOutput.FixChange("partner.taxCode", "123")))));
+                    List.of(new ExplanationOutput.FixChange("totalAmount", "5")))));
     var rejectedFix = explain(token, violationId, true);
     assertThat(rejectedFix.get("proposal").isNull()).isTrue();
     assertThat(rejectedFix.get("proposalSkippedReason").asText()).isEqualTo("VERIFICATION_FAILED");
+
+    // 2c) LLM tự đặt ra MST không có trong hóa đơn → bị chặn dù đúng định dạng
+    when(llm.generate(anyString(), anyString(), eq(ExplanationOutput.class)))
+        .thenReturn(
+            new ExplanationOutput(
+                "s",
+                "e [1]",
+                List.of(new CitationOut(1, "Mã số thuế gồm mười chữ số")),
+                0.9,
+                new ExplanationOutput.SuggestedFix(
+                    List.of(new ExplanationOutput.FixChange("partner.taxCode", "0999999999")))));
+    var invented = explain(token, violationId, true);
+    assertThat(invented.get("proposal").isNull()).isTrue();
+    assertThat(invented.get("proposalSkippedReason").asText()).isEqualTo("VALUE_NOT_GROUNDED");
 
     // 3) regenerate: mọi trích dẫn đều không hợp lệ → UNSUPPORTED, confidence bị hạ
     when(llm.generate(anyString(), anyString(), eq(ExplanationOutput.class)))

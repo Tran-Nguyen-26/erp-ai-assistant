@@ -551,6 +551,7 @@ Hỗ trợ 2 chế độ theo header `Accept`:
 ```
 - Khi không đủ căn cứ: `supportStatus = "UNSUPPORTED"`, `citations = []`, `explanation` chỉ diễn giải từ thông điệp rule kèm câu "Không tìm thấy căn cứ trong kho tài liệu".
 - Khi đề xuất không vượt kiểm chứng: `proposal = null`, `proposalSkippedReason = "VERIFICATION_FAILED"`.
+- Khi AI đề xuất số chứng từ, MST, tên hoặc ngày không lấy được từ hóa đơn gốc: `proposalSkippedReason = "VALUE_NOT_GROUNDED"`.
 
 Lỗi: `404 VIOLATION_NOT_FOUND`, `502 LLM_UNAVAILABLE`, `504 LLM_TIMEOUT`.
 
