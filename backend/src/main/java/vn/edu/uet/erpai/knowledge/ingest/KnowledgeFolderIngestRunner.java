@@ -98,6 +98,18 @@ public class KnowledgeFolderIngestRunner implements ApplicationRunner {
       log.info("Bỏ qua (đã nạp): {}", source.getFileName());
       return;
     }
+    // lần trước nạp lỗi (vd Ollama chưa sẵn sàng): nạp lại đúng bản ghi đó, không tạo bản trùng
+    var failed =
+        jdbc.queryForList(
+            "SELECT d.id FROM knowledge_document d JOIN uploaded_file f ON f.id = d.file_id"
+                + " WHERE f.sha256 = ? AND d.status = 'FAILED' ORDER BY d.created_at LIMIT 1",
+            java.util.UUID.class,
+            sha);
+    if (!failed.isEmpty()) {
+      log.info("Nạp lại tài liệu lỗi trước đó: {}", source.getFileName());
+      ingestion.ingest(failed.get(0));
+      return;
+    }
     var stored = storage.save(content, source.getFileName().toString(), null, "KNOWLEDGE", null);
     var doc =
         documents.save(

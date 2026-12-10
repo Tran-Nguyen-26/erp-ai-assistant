@@ -70,6 +70,11 @@ app:
   ai:
     provider: ${AI_PROVIDER:ollama}
     vision-model: ${AI_VISION_MODEL:qwen2.5vl:7b}
+  # Tài khoản đầu tiên cho môi trường không phải dev (để trống = không tạo); mật khẩu tối thiểu 12 ký tự
+  bootstrap:
+    admin-password: ${APP_ADMIN_PASSWORD:}
+    chief-password: ${APP_CHIEF_PASSWORD:}
+    accountant-password: ${APP_ACCOUNTANT_PASSWORD:}
   storage:
     dir: ${APP_STORAGE_DIR:./data/uploads}
   rag:

@@ -22,7 +22,8 @@ import vn.edu.uet.erpai.rule.engine.SqlRuleEvaluator;
 
 class DemoErpQueryServiceTest {
 
-  private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
+  // ngày thật: rule FLD_DATE_IN_FUTURE so với hôm nay, đặt ngày cố định sẽ hỏng theo thời gian
+  private static final LocalDate TODAY = LocalDate.now();
   private static final String COMPANY = "DEMO";
 
   private final DemoErpData data = new DemoErpData(2026, TODAY);

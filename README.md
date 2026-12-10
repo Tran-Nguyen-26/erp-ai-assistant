@@ -306,10 +306,27 @@ npm start            # http://localhost:4200, proxy /api → http://localhost:80
 
 ### 6.8. Chạy toàn bộ bằng Docker
 
+Mặc định chạy **chế độ DEMO** (ERP giả lập, tài liệu mẫu). Không cần file `.env`.
+
 ```bash
+# A. Máy chưa cài Ollama: dùng container Ollama (tải image ~8GB và model ~6GB ở lần đầu)
+export OLLAMA_BASE_URL=http://ollama:11434
+docker compose --profile app --profile ollama up -d --build
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec ollama ollama pull bge-m3
+docker compose restart backend        # nạp tài liệu mẫu sau khi đã có model
+
+# B. Máy đã cài Ollama: container gọi Ollama qua host.docker.internal
+#    Trên Linux, Ollama mặc định chỉ nghe 127.0.0.1 nên phải đặt OLLAMA_HOST để container truy cập được
+#    (chỉ nên mở cho mạng Docker, không mở ra mạng ngoài).
 docker compose --profile app up -d --build
-# Frontend: http://localhost:4200   Backend: http://localhost:8080
+
+# Giao diện: http://127.0.0.1:4200   (tài khoản ở mục 6.7)
 ```
+
+- Cổng 5672 đã bị dịch vụ khác dùng: đặt thêm `RABBITMQ_PORT=5673 RABBITMQ_MGMT_PORT=15673` trước lệnh `docker compose`.
+- Dừng: `docker compose --profile app down` (giữ dữ liệu).
+- Môi trường thật: trong `.env` đặt `SPRING_PROFILES_ACTIVE=prod,ingest`, `KNOWLEDGE_HOST_DIR=./knowledge`, `ERP_DB_*`, `ERP_DEFAULT_COMPANY_ID`, `JWT_SECRET` (≥ 64 ký tự) và `APP_ADMIN_PASSWORD`, `APP_CHIEF_PASSWORD`, `APP_ACCOUNTANT_PASSWORD` (≥ 12 ký tự) để tạo tài khoản `admin`, `chief`, `accountant` ở lần chạy đầu. Chạy kèm reranker (`docker compose --profile app up -d reranker`). Tài khoản dev không được tạo. Cấu hình này **chưa được kiểm chứng với ERP thật**.
 
 ---
 

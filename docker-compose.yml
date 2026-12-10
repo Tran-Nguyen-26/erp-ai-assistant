@@ -91,9 +91,10 @@ services:
       # Ollama cài trên máy chủ (cần OLLAMA_HOST=0.0.0.0 để container gọi được); dùng container: đặt http://ollama:11434
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       RERANKER_BASE_URL: http://reranker:80
-      APP_KNOWLEDGE_DIR: /knowledge-demo
+      APP_KNOWLEDGE_DIR: /knowledge
     volumes:
-      - ./knowledge-demo:/knowledge-demo:ro
+      # tài liệu mẫu; môi trường thật đặt KNOWLEDGE_HOST_DIR=./knowledge
+      - ${KNOWLEDGE_HOST_DIR:-./knowledge-demo}:/knowledge:ro
       - uploads:/app/data/uploads
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8080:8080"]

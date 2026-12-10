@@ -35,7 +35,9 @@ done
 # ---- hạ tầng: Postgres + RabbitMQ (đổi cổng nếu 5672 đã bị dịch vụ khác dùng) ----
 export RABBITMQ_PORT="${RABBITMQ_PORT:-5672}"
 if port_busy "$RABBITMQ_PORT" && ! docker compose ps rabbitmq --format '{{.Status}}' 2>/dev/null | grep -q Up; then
-  RABBITMQ_PORT=5673; RABBITMQ_MGMT_PORT=15673; export RABBITMQ_MGMT_PORT
+  RABBITMQ_PORT=5673
+  while port_busy "$RABBITMQ_PORT" || port_busy "$((RABBITMQ_PORT + 10000))"; do RABBITMQ_PORT=$((RABBITMQ_PORT + 1)); done
+  RABBITMQ_MGMT_PORT=$((RABBITMQ_PORT + 10000)); export RABBITMQ_MGMT_PORT
   echo "Cổng 5672 đang bận bởi dịch vụ khác → RabbitMQ của dự án dùng cổng $RABBITMQ_PORT"
 fi
 echo "$RABBITMQ_PORT" > "$RUN/rabbitmq.port"

@@ -1,7 +1,9 @@
+# syntax=docker/dockerfile:1
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY . .
-RUN ./mvnw -q clean package -DskipTests
+# cache kho Maven giữa các lần build: chỉ lần đầu phải tải dependency
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -q clean package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
