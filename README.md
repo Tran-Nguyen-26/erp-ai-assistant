@@ -151,6 +151,8 @@ scripts/stop-local.sh                          # dừng, giữ dữ liệu
 - **Tri thức mẫu** `knowledge-demo/` (tự soạn, KHÔNG phải văn bản pháp luật) được nạp tự động.
 - **Không cần reranker**: chế độ demo xếp hạng bằng độ tương đồng vector (chất lượng thấp hơn; môi trường thật bắt buộc reranker).
 - **Reranker thật (tùy chọn)**: `WITH_RERANKER=1 scripts/run-local.sh` (image TEI `cpu-1.8`, tải model ~2,3GB lần đầu, cần ~3GB RAM). Trên bộ 11 câu mẫu: điểm câu có đáp án 0,82–0,999, câu ngoài kho 0,000–0,002 (tách bạch hơn chế độ mặc định), nhưng truy xuất mất ~8 giây thay vì ~0,1 giây. Image `cpu-1.5` cũ lỗi `relative URL without a base` khi tải model.
+- **Cổng bận** (ví dụ 8080 đang do dự án khác dùng): `BACKEND_PORT=8090 FRONTEND_PORT=4290 scripts/run-local.sh`.
+- **Lưu ý cấu hình máy**: mô hình 7B chạy trên CPU cần khoảng 16 GB RAM; giải thích vi phạm và hỏi đáp mất từ 1 đến vài phút. Đọc hóa đơn từ ảnh (`qwen2.5vl:7b`) có thể quá thời gian chờ hoặc làm Ollama hết bộ nhớ trên máy không có GPU; nhập liệu bằng XML ổn định hơn. Kiểm chứng chức năng AI mới thực hiện khi chạy trực tiếp trên máy, chưa thực hiện trong container Docker.
 - Đánh giá chất lượng: `scripts/run-eval.sh` (cần `run-local.sh` đang chạy) → báo cáo trong `eval/reports/`.
 - LLM chạy CPU nên chậm: một lần giải thích vi phạm mất khoảng 1–2 phút (đã nâng timeout lên 5 phút trong `application-demo.yml`).
 - Nếu cổng 5672 đã bị dịch vụ khác dùng, script tự chuyển RabbitMQ của dự án sang 5673. Log: `.run/backend.log`, `.run/frontend.log`.

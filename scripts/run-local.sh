@@ -28,8 +28,9 @@ else
     curl -sf -m 3 "$OLLAMA/api/tags" | grep -q "\"$m" || echo "CẢNH BÁO: Ollama chưa có model $m (ollama pull $m)"
   done
 fi
-for p in 8080 4200; do
-  port_busy "$p" && { echo "Cổng $p đang bận — chạy scripts/stop-local.sh hoặc giải phóng cổng"; exit 1; }
+BACKEND_PORT="${BACKEND_PORT:-8080}"; FRONTEND_PORT="${FRONTEND_PORT:-4200}"; export SERVER_PORT="$BACKEND_PORT"
+for p in "$BACKEND_PORT" "$FRONTEND_PORT"; do
+  port_busy "$p" && { echo "Cổng $p đang bận — chạy scripts/stop-local.sh, giải phóng cổng hoặc đặt BACKEND_PORT/FRONTEND_PORT"; exit 1; }
 done
 
 # ---- hạ tầng: Postgres + RabbitMQ (đổi cổng nếu 5672 đã bị dịch vụ khác dùng) ----
@@ -71,7 +72,8 @@ grep -q "Started ErpAiApplication" "$RUN/backend.log" || { echo "Backend chưa l
 echo "Khởi động frontend…"
 cd "$ROOT/frontend"
 [ -d node_modules ] || npm ci --prefer-offline --no-audit --no-fund
-setsid -f npm start -- --host 127.0.0.1 > "$RUN/frontend.log" 2>&1 < /dev/null
+sed "s/localhost:8080/localhost:$BACKEND_PORT/" proxy.conf.json > "$RUN/proxy.conf.json"
+setsid -f npm start -- --host 127.0.0.1 --port "$FRONTEND_PORT" --proxy-config "$RUN/proxy.conf.json" > "$RUN/frontend.log" 2>&1 < /dev/null
 sleep 2
 pgrep -n -f "^npm start --host 127.0.0.1" > "$RUN/frontend.pid" || true
 for _ in $(seq 1 60); do grep -q "Local:" "$RUN/frontend.log" 2>/dev/null && break; sleep 2; done
@@ -79,8 +81,8 @@ for _ in $(seq 1 60); do grep -q "Local:" "$RUN/frontend.log" 2>/dev/null && bre
 cat <<MSG
 
 Đã chạy (CHẾ ĐỘ DEMO — dữ liệu tổng hợp, không phải dữ liệu công ty):
-  Giao diện : http://127.0.0.1:4200
-  API       : http://localhost:8080   (cần đăng nhập; trang gốc trả 401 là bình thường)
+  Giao diện : http://127.0.0.1:$FRONTEND_PORT
+  API       : http://localhost:$BACKEND_PORT   (cần đăng nhập; trang gốc trả 401 là bình thường)
   Tài khoản : accountant/accountant@123 · chief/chief@123 · admin/admin@123
   Dừng      : scripts/stop-local.sh
 MSG
